@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-11-29T22:32Z
 Needs: P02
 Touches: js/attend/**, js/data/attendstore.js, js/views/admin/settings.js, tests/**, sw.js
 Model: Sonnet 5.5 · high — it creates and voids real points entries; edge cases (undo, change status, past day, offline) must be exact.
