@@ -32,12 +32,12 @@ export default function attend({ params }) {
   }
   const S = {};
   const ready = () => {
-    if (!S.config || !S.groups || !S.students) return;
+    if (!S.config || !S.groups || !S.students || !S.rules) return;
     const first = !ctx.S.roster;
-    ctx.S = { config: S.config, groups: S.groups, roster: roster(S.groups, S.students) };
+    ctx.S = { config: S.config, groups: S.groups, roster: roster(S.groups, S.students), rules: S.rules };
     if (first) paint(); else tab === 'day' ? day?.setData() : stv?.setData();
   };
-  const subs = ['config', 'groups', 'students'].map(c => store.on(c, v => { S[c] = v; ready(); }));
+  const subs = ['config', 'groups', 'students', 'rules'].map(c => store.on(c, v => { S[c] = v; ready(); }));
   paint();
   return { el, destroy: () => { subs.forEach(u => u()); day?.destroy(); stv?.destroy(); } };
 }

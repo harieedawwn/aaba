@@ -68,6 +68,8 @@ body:has(.att-day.has-bar) .toasts{bottom:calc(152px + env(safe-area-inset-botto
 .att-seg button.is-k[aria-pressed=true]{background:var(--neg-text);color:var(--surface)}
 .att-seg button.is-t[aria-pressed=true]{background:var(--info-text);color:var(--surface)}
 .att-hint{margin:4px 0 0;font-size:var(--fs-12);text-align:center}
+.att-auto{color:var(--warn-text);font-weight:600}
+.att-pts{display:grid;gap:2px;padding-top:var(--sp-2);border-top:1px solid var(--border)}.att-pts p{margin:0;font-size:var(--fs-12);padding-left:calc(var(--sp-3) + 20px)}
 @media (min-width:600px){
   .att-bar{left:calc(88px + env(safe-area-inset-left));bottom:0;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
   .att-day.has-bar{padding-bottom:72px}

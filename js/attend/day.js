@@ -10,12 +10,13 @@ import { can, role } from '../session.js';
 import { STATUSES, LABEL, SHORT, summary, reportText, editable, today, shortDay } from './logic.js';
 import { tileGrid, ICON } from './grid.js';
 import { openQuick } from './quick.js';
+import { applyMark, ruleMap, autoHint } from './points.js';
 
 const MODES = [['one', 'Từng bạn'], ['P', LABEL.P], ['K', LABEL.K], ['T', LABEL.T]];
 const TONE = { P: 'p', K: 'k', T: 't' };
 // dayView(ctx): ctx = {S (config, groups, roster), date} -> {el, setData(), setDate(iso), destroy()}
 export function dayView(ctx) {
-  const st = { doc: undefined, denied: false, opt: new Map(), mode: 'one', status: [], q: '', onlyMarked: null, flash: null };
+  const st = { doc: undefined, denied: false, opt: new Map(), known: new Map(), mode: 'one', status: [], q: '', onlyMarked: null, flash: null };
   const marker = () => can('attend') && editable(ctx.date, today(), role() === 'dev');
   const sum = h('div', { class: 'att-sum' }), acts = h('div', { class: 'att-acts' }), note = h('div', { class: 'att-notebox' }), bar = h('div', { class: 'att-bar', hidden: true });
   const search = h('input', { class: 'input att-search', type: 'search', placeholder: 'Tìm tên…', 'aria-label': 'Tìm tên', autocomplete: 'off',
@@ -34,16 +35,22 @@ export function dayView(ctx) {
   const curMark = id => eff()?.marks?.[id] || null;
   const who = id => ctx.S.roster.find(s => s.id === id);
 
-  async function apply(id, mark, { undo = false } = {}) {
-    const prev = curMark(id), s = who(id);
+  const rm = () => ruleMap(ctx.S.config, ctx.S.rules);
+  const deps = { newId: store.newEntryId, addEntry: store.addEntry, voidEntry: store.voidEntry, attendSet: store.attendSet, canVoid: () => can('void', { entry: {} }), canBack: () => can('backdate') };
+  // apply: mark + (mapped status) points entry in ONE act. `known` = last written mark per student (carries `e` before the snapshot arrives).
+  async function apply(id, mark, { undo = false, dead = [], deduct = true } = {}) {
+    let prev = curMark(id); const s = who(id), kn = st.known.get(id);
+    if (prev && !prev.e && kn && kn.s === prev.s && kn.e) prev = { ...prev, e: kn.e };
     if (!s || (!prev && !mark) || (prev && mark && prev.s === mark.s && (prev.n || '') === (mark.n || ''))) return;
     st.opt.set(id, mark); st.flash = id; paint();
-    try { await store.attendSet(ctx.date, id, mark); }
+    let r;
+    try { r = await applyMark(deps, { date: ctx.date, now: today(), student: s, prev, next: mark, rule: mark ? rm()[mark.s] : null, deduct, dead }); }
     catch (e) { toast(errMsg(e)); st.opt.delete(id); paint(); return; }
-    st.opt.delete(id);
+    st.known.set(id, r.mark); st.opt.delete(id);
     if (st.doc !== undefined) paint();
-    if (undo) return toast(saved('Đã hoàn tác'));
-    toast(saved(`${s.name}: ${mark ? LABEL[mark.s] + (mark.n ? ' · ' + mark.n : '') : 'có mặt'}`), { action: { label: 'Hoàn tác', onClick: () => apply(id, prev, { undo: true }) } });
+    const extra = r.notes.length ? ' · ' + r.notes.join(' · ') : '';
+    if (undo) return toast(saved('Đã hoàn tác' + extra));
+    toast(saved(`${s.name}: ${mark ? LABEL[mark.s] + (mark.n ? ' · ' + mark.n : '') : 'có mặt'}${extra}`), { action: { label: 'Hoàn tác', onClick: () => apply(id, prev, { undo: true, dead: r.voided ? [r.voided] : [] }) } });
   }
   function tap(id) {
     if (st.mode === 'one') return long(id);
@@ -52,7 +59,7 @@ export function dayView(ctx) {
   }
   function long(id) {
     const s = who(id); if (!s) return;
-    openQuick({ student: s, group: ctx.S.groups.find(g => g.id === s.groupId), mark: curMark(id), date: ctx.date, doc: eff(), onPick: m => apply(id, m) });
+    openQuick({ student: s, group: ctx.S.groups.find(g => g.id === s.groupId), mark: curMark(id), date: ctx.date, doc: eff(), rules: rm(), canBack: can('backdate'), onPick: (m, o) => apply(id, m, o) });
   }
   async function classFull(btn) {
     btn.disabled = true;
@@ -79,9 +86,11 @@ export function dayView(ctx) {
   function paintBar() {
     bar.hidden = !marker();
     if (bar.hidden) return;
+    const hint = st.mode !== 'one' && autoHint(rm()[st.mode], ctx.date, today(), can('backdate'));
     put(bar, h('div', { class: 'seg att-seg', role: 'group', 'aria-label': 'Cách điểm danh' }, MODES.map(([k, l]) => h('button', { type: 'button', class: k === 'one' ? '' : 'is-' + TONE[k],
       'aria-pressed': String(st.mode === k), onclick: () => { st.mode = k; paintBar(); } }, l))),
-    h('p', { class: 'att-hint muted' }, st.mode === 'one' ? 'Chạm một bạn để chọn trạng thái.' : `Chạm để đánh dấu “${LABEL[st.mode]}”, chạm lại để bỏ. Giữ lâu để mở chi tiết.`));
+    h('p', { class: 'att-hint muted' }, st.mode === 'one' ? 'Chạm một bạn để chọn trạng thái.' : `Chạm để đánh dấu “${LABEL[st.mode]}”, chạm lại để bỏ. Giữ lâu để mở chi tiết.`),
+    hint && h('p', { class: 'att-hint att-auto' }, hint));
   }
   function paintGrid() {
     const mk = marker();
@@ -103,7 +112,7 @@ export function dayView(ctx) {
   }
   let stop = null;
   function watch() {
-    stop?.(); st.doc = undefined; st.denied = false; st.opt.clear();
+    stop?.(); st.doc = undefined; st.denied = false; st.opt.clear(); st.known.clear();
     put(sum, h('div', { class: 'card skeleton', 'aria-hidden': 'true' }));
     stop = store.attendWatch(ctx.date, d => { st.doc = d; st.denied = false; paint(); }, { onDenied: () => { st.denied = true; paint(); } });
   }
