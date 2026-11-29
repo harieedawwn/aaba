@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 22:58Z
 Needs: P03
 Touches: js/views/dev/**, js/attend/**, js/views/tongket/**
 Model: Sonnet 5.5 · medium — clear features on existing data.
