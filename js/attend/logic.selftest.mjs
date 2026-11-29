@@ -80,3 +80,6 @@ assert.deepEqual(rows.shown.map(r => r.student.id), ['b', 'a', 'c']);
 assert.equal(rows.zero.length, 37);
 assert.equal(L.countLine(a), 'có phép 1 · không phép 0 · trễ 1');
 console.log('attend logic selftest OK');
+{ const { attendRows } = await import('./export.js');
+  const r = attendRows([{ id: 's1', name: 'Á', groupId: 'g' }], [{ id: 'g', name: 'Tổ 1' }], [{ date: '2026-11-02', marks: { s1: { s: 'K' } } }], '2026-11-02', '2026-11-03');
+  assert.deepEqual(r[1], ['Á', 'Tổ 1', 'K', '', 0, 1, 0]); }

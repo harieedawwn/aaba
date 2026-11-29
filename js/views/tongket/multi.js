@@ -5,6 +5,7 @@ import { groupScore } from '../../scoring.js';
 import { skeletonCards } from '../../ui/components.js';
 import * as store from '../../data/store.js';
 import * as W from '../../weeks.js';
+import { tuanRows, exportBtn } from './export.js';
 
 export function weeksFor(mode, key) { return (mode === 'quy' ? W.last3Months(key).weeks : W.weeksOfMonth(key)).slice(-14); }
 
@@ -25,6 +26,7 @@ export function multiView({ mode, key, M, fresh }) {
     const out = [];
     if (trunc.size) out.push(h('div', { class: 'note' }, `Chỉ hiển thị 1000 điểm đầu tiên của tuần ${weeks.filter(w => trunc.has(w)).map(W.label).join(', ')}.`));
     out.push(table);
+    if (rows.length) out.push(exportBtn(`aaba-tong-ket-${mode === 'quy' ? '3thang' : 'thang'}-${key}.csv`, () => tuanRows(rows, weeks, w => W.label(w), (g, w) => (D.get(w) ? groupScore(g.id, D.get(w).entries, M.config).total : ''))));
     if (failed.size) out.push(h('div', { class: 'note' }, `Không tải được ${failed.size} tuần. Bấm “Tải lại”.`));
     if (D.size < weeks.filter(w => w <= cur).length && !failed.size) out.push(h('p', { class: 'muted' }, `Đang tải tuần ${D.size + 1}/${weeks.filter(w => w <= cur).length}…`));
     if (sel) {

@@ -143,6 +143,7 @@ export async function exportConfig({ withEntries = false } = {}) {
   need(can('dev'));
   const cfg0 = await A.get('config', 'main'), config = { ...cfg0, baseScore: baseOf(cfg0) }, out = { v: 1, app: 'aaba', appVersion: APP_VERSION, exportedAt: new Date().toISOString(), config, titles: config.titles || [] };
   for (const c of COLS.filter(c => c !== 'entries' || withEntries)) out[c] = byId(await A.list(c));
+  if (withEntries) out.attendance = byId(await A.list('attendance')); // Điểm danh: one doc per day (dev-only backup)
   out.invites = (await A.list('invites')).map(({ label, role, active, groupId, studentId, titleId }) => ({ label, role, active, groupId, studentId, titleId }));
   const per = {};
   Object.values(out.students).forEach(s => { per[s.groupId] = (per[s.groupId] || 0) + 1; });
@@ -168,6 +169,14 @@ export async function importConfig(obj, mode = 'merge') {
     }
   }
   } catch (e) { if (merging) throw new Error(`Đã nhập ${done}/${todo}, hãy chạy lại nhập (Gộp) để hoàn tất`); throw e; }
+  if (obj.attendance && typeof obj.attendance === 'object') { // rules need by==uid & at==server time -> rewrite those two; marks/byName/date kept. Merge never overwrites an existing day.
+    const haveA = new Set(mode === 'replace' ? [] : (await A.list('attendance')).map(d => d.id));
+    if (mode === 'replace') for (const d of await A.list('attendance')) await A.remove('attendance', d.id);
+    for (const [id, d] of Object.entries(obj.attendance)) {
+      if (haveA.has(id) || !/^\d{4}-\d{2}-\d{2}$/.test(id) || !d || typeof d.marks !== 'object') continue;
+      await A.patch('attendance', id, { date: id, by: getSession().uid, byName: String(d.byName || '').slice(0, 80), marks: d.marks }, { ts: ['at'] });
+    }
+  }
   if (obj.config) await A.set('config', 'main', { ...obj.config, ...((obj.config.titles || obj.titles) && { titles: obj.config.titles || obj.titles }) }, { merge: mode !== 'replace' });
   const cfg = await A.get('config', 'main');
   if (cfg?.currentCycleId && !(await A.get('cycles', cfg.currentCycleId)))

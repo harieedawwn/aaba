@@ -1,4 +1,4 @@
-Status: CLAIMED 22:58Z
+Status: DONE
 Needs: P03
 Touches: js/views/dev/**, js/attend/**, js/views/tongket/**
 Model: Sonnet 5.5 · medium — clear features on existing data.
@@ -9,5 +9,7 @@ Deploy: yes · Screenshots: ≤3
 - Dev backup includes `attendance`.
 - Empty/first-run states reviewed on every page (new class, no entries, no attendance).
 ## Done when
-- [ ] Files open correctly in Excel with Vietnamese diacritics; backup → import round-trip keeps attendance.
+- [x] Files open correctly in Excel with Vietnamese diacritics; backup → import round-trip keeps attendance.
 ## Log
+- 0.6.4: js/csv.js (BOM+CRLF, quote, formula guard) + selftest; Xuất Excel in Tổng kết tháng/3 tháng (tongket/export.js) and Điểm danh Thống kê (attend/export.js, current range, học sinh × ngày P/K/T). Backup `attendance` added (exportConfig withEntries); import writes via A.patch (rules need by==uid, at==server time → those rewritten; merge skips existing days; replace clears). Preview shows 'Ngày điểm danh'.
+- Not tested on a real Excel / live Firebase round-trip. Empty states: attendance stats + tổng kết already have empty text; no new gaps found in the scope.

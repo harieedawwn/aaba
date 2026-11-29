@@ -36,7 +36,7 @@ function importCard() {
       obj = JSON.parse(text);
       if (!obj || obj.v !== 1) throw new Error('File không đúng định dạng aaba (thiếu v:1).');
     } catch (e) { obj = null; err.textContent = e instanceof SyntaxError ? 'Không đọc được JSON.' : e.message; err.hidden = false; return; }
-    const rows = [['Tổ', n(obj.groups)], ['Học sinh', n(obj.students)], ['Thể lệ', n(obj.rules)], ['Điểm đã ghi', n(obj.entries)]];
+    const rows = [['Tổ', n(obj.groups)], ['Học sinh', n(obj.students)], ['Thể lệ', n(obj.rules)], ['Điểm đã ghi', n(obj.entries)], ['Ngày điểm danh', n(obj.attendance)]];
     put(prev, h('div', { class: 'kv' }, h('strong', null, obj.config?.className || 'Cấu hình'), h('span', { class: 'muted' }, obj.exportedAt ? obj.exportedAt.slice(0, 10) : '')),
       ...rows.filter(r => r[1]).map(([k, v]) => h('div', { class: 'kv' }, h('span', { class: 'muted' }, k), h('span', null, String(v)))));
     prev.hidden = go.hidden = false;

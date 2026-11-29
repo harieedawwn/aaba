@@ -6,6 +6,7 @@ import { groupTag, emptyState, skeletonCards } from '../ui/components.js';
 import { errMsg } from '../ui/act.js';
 import { ranges, classDays, stats, statRows, shortDay, LABEL, SHORT, STATUSES, today } from './logic.js';
 import { markBadge } from './grid.js';
+import { attendRows, attendExportBtn } from './export.js';
 
 const TONE = { P: 'p', K: 'k', T: 't' };
 const counts = c => h('span', { class: 'att-cnt' }, STATUSES.map(k => h('span', { class: `att-n is-${TONE[k]}${c[k] ? '' : ' zero'}`, title: LABEL[k] }, c[k])));
@@ -49,6 +50,7 @@ export function statsView(ctx) {
       h('section', { class: 'card att-table' },
         h('div', { class: 'att-row att-row-h', 'aria-hidden': 'true' }, h('span', null, 'Học sinh'), h('span', { class: 'att-cnt' }, STATUSES.map(k => h('span', { class: 'att-n' }, h('small', null, SHORT[k]))))),
         rows.shown.length ? rows.shown.map(row) : h('p', { class: 'muted att-none' }, 'Chưa ai vắng hay đi trễ trong khoảng này.'),
+        rows.shown.length + rows.zero.length ? attendExportBtn(`aaba-diem-danh-${r.a}_${r.b}.csv`, () => attendRows(roster, ctx.S.groups, docs.filter(d => d.date >= r.a && d.date <= r.b), r.a, r.b > today() ? today() : r.b)) : null,
         rows.zero.length ? (all ? rows.zero.map(row) : h('button', { class: 'btn btn-ghost pressable att-all', type: 'button', onclick: () => { all = true; paint(); } }, `Hiện tất cả (${rows.zero.length})`)) : null));
   }
   load(true);
