@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 22:45Z
 Needs: P02, P05
 Touches: css/**, js/app.js
 Model: Sonnet 5.5 · medium — measurable fixes against a checklist.
