@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-11-29 22:37 UTC
 Needs: P01
 Touches: js/views/tongket/**, js/views/home.js, css/weeks.css, css/components.css, css/layout.css
 Model: Opus 5.5 · medium — information design; deciding what to show is the hard part.
