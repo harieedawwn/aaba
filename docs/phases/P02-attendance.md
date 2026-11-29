@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-11-29 17:41 UTC
 Needs: P01
 Touches: js/attend/**, js/data/attendstore.js, js/data/adapter.*.js, js/data/seed.js, js/data/store.js, js/app.js, js/router.js, js/session.js, js/ui/icons.js, js/views/home.js, js/views/me*.js, css/attend.css, css/tokens.css, tests/**, sw.js, index.html
 Model: Opus 5.5 · medium — new touch-first UI with no precedent in the app; the look and the flow are the whole value.
