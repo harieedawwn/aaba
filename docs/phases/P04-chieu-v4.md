@@ -1,4 +1,4 @@
-Status: HOLD (chờ duyệt)
+Status: TODO
 Needs: P01
 Touches: js/views/chieu/**, css/chieu*.css
 Model: Opus 5.5 · medium — layout/taste on a big screen; must stay readable from the back of a classroom.
@@ -15,6 +15,6 @@ Read: docs/history.md sections "Trình chiếu v3*", docs/DESIGN.md
 - Hay bị trừ: tổ cards never wrap the name (tile + "Tổ 1" one line, shrink via fit). Drill-down sheet groups by student: name + groupTag + count + total; rule text once in the header.
 - Podium step: columns sized to the slide height; the empty build state shows all tổ placeholders.
 ## Done when
-- [ ] Screenshots of every slide at 1920×1080, 1366×768, 2560×1080 and phone landscape with the real-data-like demo (long rule names, 8 students per line) — no overflow, nothing smaller than today.
+- [ ] Screenshots of every slide at 1920×1080, 1366×768, 1024×768 (old 4:3 classroom projector) and phone landscape 844×390 with the real-data-like demo (long rule names, 8 students per line) — no overflow, nothing smaller than today.
 - [ ] build.selftest + motion.selftest pass; keyboard/swipe nav unchanged.
 ## Log

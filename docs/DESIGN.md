@@ -24,3 +24,6 @@ Moved here from PROGRESS.md (now docs/history.md). UI copy must follow Terms.
 - SPEC.md was not in the upload; worked from the task text. "Trừ|Cộng" toggle in Ghi điểm defaults to Trừ and filters rules by sign.
 - Per-group "tile" shows the digits in the tổ name (first letter fallback). Greeting uses the last word of the member name.
 - entrySheet and admin screens still use chip/pointsChip (inherit tokens; not redesigned). `.btn-accent` and `.seg` are new components.
+
+## Product principle (user, 30/11/2026)
+Everything must be easy to see, clear, useful and smart. Prefer one obvious number/action over decoration; show what helps a decision (who, how many, compared to what); remove repeats and noise. Test only common devices (see P06 list).
