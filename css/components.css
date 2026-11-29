@@ -17,7 +17,7 @@
 .lb-hero .tag{color:var(--go);border-color:var(--go)}
 .lb-row{display:flex;align-items:center;gap:var(--sp-3);min-height:72px;padding:var(--sp-3) var(--sp-4);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-m)}
 .lb-row.mine{border:2px solid var(--ink);padding:calc(var(--sp-3) - 1px) calc(var(--sp-4) - 1px)}
-.rank{width:24px;flex:none;text-align:center;font-weight:700;font-size:var(--fs-17);color:var(--text-2)}
+.rank{width:30px;flex:none;text-align:center;white-space:nowrap;font-weight:700;font-size:var(--fs-17);color:var(--text-2)}
 .tile{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:var(--r-s);background:var(--gc,var(--surface-2));color:var(--go,var(--text));font-weight:700;font-size:var(--fs-17)}
 .lb-id{flex:1;min-width:0}
 .lb-name-row{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
@@ -54,6 +54,7 @@
 .entry-pts{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none;text-align:right;padding-top:1px}
 .amt{font-size:var(--fs-17);font-weight:700}.amt.pos{color:var(--pos-text)}.amt.neg{color:var(--neg-text)}
 .gtag{display:inline-flex;align-items:center;flex:none;min-height:20px;padding:0 8px;border-radius:var(--r-pill);background:var(--tb,var(--surface-2));color:var(--tf,var(--text));font-size:var(--fs-12);font-weight:700;line-height:1.4;white-space:nowrap}
+.entry-meta .gtag{display:block;flex:0 1 auto;min-width:0;max-width:60%;line-height:20px;overflow:hidden;text-overflow:ellipsis} /* long tổ names: no horizontal scroll */
 .pend{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-12);font-weight:600;color:var(--warn-text)}
 .void-t{font-size:var(--fs-12);color:var(--text-2)}
 .pend.err{color:var(--neg-text)}.entry.is-fail{outline:1px dashed var(--neg-text);outline-offset:-1px}

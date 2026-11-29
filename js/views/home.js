@@ -3,6 +3,7 @@ import { h, put } from '../ui/dom.js';
 import * as store from '../data/store.js';
 import { rankGroups, deltaSince } from '../scoring.js';
 import { fmtNum, fmtPts, startOfDay, plusMinus } from '../format.js';
+import { rankTexts } from './tongket/insights.js';
 import { label as wkLabel, daysLeft, dowOf, DAY } from '../weeks.js';
 import { toast } from '../ui/toast.js';
 import { bell, themeToggle, entryRow, skeletonCards, emptyState } from '../ui/components.js';
@@ -46,12 +47,12 @@ export default function home() {
       h('section', { 'aria-label': 'Bảng xếp hạng' }, board),
       side));
 
-  function paint(c, r, mine, since) {
+  function paint(c, r, mine, since, rt) {
     const top = r.rank === 1, g = r.group;
     c.el.className = (top ? `lb-hero pressable g-${g.color}` : `lb-row pressable g-${g.color}`) + (g.id === mine ? ' mine' : '');
     c.el.href = '#/to/' + g.id;
-    c.el.setAttribute('aria-label', `Hạng ${r.rank}, ${g.name}, ${fmtNum(r.total)} điểm`);
-    c.rank.textContent = r.rank;
+    c.el.setAttribute('aria-label', `Hạng ${rt}, ${g.name}, ${fmtNum(r.total)} điểm`);
+    c.rank.textContent = rt;
     c.tile.textContent = ((g.name || '?').match(/\d+/) || [(g.name || '?')[0]])[0];
     c.name.textContent = g.name;
     c.mine.hidden = g.id !== mine;
@@ -59,10 +60,10 @@ export default function home() {
     countUp(c.total, r.total);
     const d = deltaSince(g.id, S.entries, since);
     c.today.textContent = d ? `${fmtPts(d)} hôm nay` : 'Chưa có điểm hôm nay';
-    c.sub.textContent = plusMinus(r);
+    c.sub.textContent = r.plus || r.minus ? plusMinus(r) : ''; c.sub.hidden = !c.sub.textContent; // no repeated "Chưa có ghi điểm"
     if (!c.fresh && d !== c.d) floatDelta(c.total, fmtPts(d - c.d), d - c.d > 0 ? 'pos' : 'neg');
     c.fresh = false; c.d = d;
-    const rankLab = h('div', { class: 'hero-rank' }, 'Dẫn đầu');
+    const rankLab = h('div', { class: 'hero-rank' }, rt[0] === '=' ? 'Đồng dẫn đầu' : 'Dẫn đầu');
     if (top) put(c.el, rankLab, h('div', { class: 'hero-name' }, c.name, c.mine), c.total, c.today);
     else put(c.el, c.rank, c.tile, h('div', { class: 'lb-id' }, h('div', { class: 'lb-name-row' }, c.name, c.mine), c.sub), h('div', { class: 'lb-score' }, c.total));
     memo.set(g.id, { v: r.total, d });
@@ -70,12 +71,12 @@ export default function home() {
 
   function renderBoard(cfg) {
     const ranked = rankGroups(S.groups, S.entries, cfg);
-    const since = startOfDay(Date.now()), mine = getSession()?.groupId;
+    const since = startOfDay(Date.now()), mine = getSession()?.groupId, rt = rankTexts(ranked);
     if (!done) put(board);
     const next = ranked.map(r => {
       let c = cards.get(r.group.id);
       if (!c) cards.set(r.group.id, (c = makeCard(r.group.id)));
-      paint(c, r, mine, since);
+      paint(c, r, mine, since, rt.get(r.group.id));
       return c;
     });
     next.forEach((c, i) => { c.id = ranked[i].group.id; });

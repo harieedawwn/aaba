@@ -13,6 +13,8 @@ import { currentWeekSheet } from '../chieu/notice.js';
 
 const MODES = [['tuan', 'Tuần'], ['thang', 'Tháng'], ['quy', '3 tháng']];
 const go = (m, k) => navigate(`/tongket/${m}/${k}`);
+const TIP = 'Tuần tính vào tháng của ngày thứ Sáu.';
+const info = () => h('details', { class: 'tk-info' }, h('summary', { 'aria-label': 'Giải thích: ' + TIP, title: TIP }, h('span', { class: 'tk-i' }, 'i')), h('div', { class: 'tk-tip', role: 'note' }, TIP));
 
 export default function tongket({ params: [pm, pk] }) {
   const cur = W.weekStart(Date.now()), prev = W.addWeeks(cur, -1), curMonth = W.monthOfWeek(cur).key;
@@ -23,7 +25,7 @@ export default function tongket({ params: [pm, pk] }) {
   const banner = h('div'), nav = h('div', { class: 'wknav' }), seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Kiểu tổng kết' }), body = h('div', { class: 'stack' }, ...skeletonCards(3));
   const presLink = h('a', { class: 'btn btn-ghost tk-pres', href: '#/chieu/' + key, onclick: e => { if (W.keyToStart(key) !== cur || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); const k = key; currentWeekSheet(W.daysLeft(Date.now()), () => navigate('/chieu/' + k)); } }, icon('present', 20), 'Trình chiếu'), presRow = h('div', { class: 'tk-pres-row' }, presLink);
   const reload = h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => load(true) }, 'Tải lại');
-  const el = h('div', { class: 'view narrow tk' }, pageHeader('Tổng kết'), banner, seg, presRow, nav, h('p', { class: 'muted tk-note' }, 'Tuần tính vào tháng của ngày thứ 6'), body, h('div', { class: 'tk-reload' }, reload));
+  const el = h('div', { class: 'view narrow tk' }, pageHeader('Tổng kết'), banner, seg, presRow, nav, body, h('div', { class: 'tk-reload' }, reload));
   const ready = () => ['config', 'groups', 'students'].every(k => M[k] !== undefined);
 
   function head() {
@@ -35,7 +37,7 @@ export default function tongket({ params: [pm, pk] }) {
     const nxt = w ? W.weekKey(W.addWeeks(s, 1)) : W.addMonths(key, 1), prv = w ? W.weekKey(W.addWeeks(s, -1)) : W.addMonths(key, -1);
     const last = w ? s >= cur : key >= curMonth;
     const btn = (ic, l, k, off) => h('button', { class: 'icon-btn pressable', type: 'button', 'aria-label': l, disabled: off, onclick: () => go(mode, k) }, icon(ic, 20));
-    put(nav, btn('chevron-left', w ? 'Tuần trước' : 'Tháng trước', prv, false), h('div', { class: 'wknav-t' }, h('b', null, lab),
+    put(nav, btn('chevron-left', w ? 'Tuần trước' : 'Tháng trước', prv, false), h('div', { class: 'wknav-t' }, h('div', { class: 'wknav-l' }, h('b', null, lab), info()),
       h('span', { class: w && s === cur ? 'pill-live' : 'muted' }, w ? (s === cur ? 'đang diễn ra' : W.monthLabel(W.monthOfWeek(s).key)) : mode === 'quy' ? '3 tháng gần nhất' : '')), btn('chevron', w ? 'Tuần sau' : 'Tháng sau', nxt, last));
   }
   function load(fresh) {
@@ -44,10 +46,11 @@ export default function tongket({ params: [pm, pk] }) {
     head();
     if (mode !== 'tuan') { const v = multiView({ mode, key, M, fresh }); sub = v.stop; put(body, v.el); return; }
     const s = W.keyToStart(key); put(body, ...skeletonCards(3));
-    store.weekEntries(s, { fresh: fresh || s === cur }).then(r => { // finished weeks: 5-min cache (aaba:inv / Tải lại refetch)
+    const pw = W.addWeeks(s, -1), prevP = store.weekEntries(pw, { fresh: fresh && pw === cur }).then(p => p.entries, () => null); // insights only; failure = unknown
+    Promise.all([store.weekEntries(s, { fresh: fresh || s === cur }), prevP]).then(([r, prevE]) => { // finished weeks: 5-min cache (aaba:inv / Tải lại refetch)
       if (t !== tok || gone) return;
       const isCurrent = s === cur;
-      put(body, ...renderWeek({ entries: r.entries, truncated: r.truncated, M, isCurrent, readOnly: !isCurrent && !can('backdate'), extra: adminExtras({ start: s, isCurrent, entries: r.entries, reload: () => load(true) }) }));
+      put(body, ...renderWeek({ entries: r.entries, prev: prevE, truncated: r.truncated, M, isCurrent, readOnly: !isCurrent && !can('backdate'), extra: adminExtras({ start: s, isCurrent, entries: r.entries, reload: () => load(true) }) }));
     }).catch(() => t === tok && put(body, emptyState({ icon: 'x', title: 'Không tải được', text: 'Kiểm tra mạng rồi thử lại.', action: { label: 'Thử lại', onClick: () => load(true) } })));
   }
   function paintBanner() {

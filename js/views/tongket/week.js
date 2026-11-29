@@ -1,32 +1,41 @@
-// Tổng kết · Tuần: ranking, Nổi bật, per-tổ full detail.
+// Tổng kết · Tuần: ranking (rows expand in place) + 3 insight cards.
 import { h } from '../../ui/dom.js';
-import { fmtNum, plusMinus } from '../../format.js';
+import { fmtNum, fmtPts } from '../../format.js';
 import { rankGroups } from '../../scoring.js';
 import { emptyState } from '../../ui/components.js';
-import { groupDetail } from './parts.js';
+import { rankRow } from './parts.js';
+import { rankTexts, insights } from './insights.js';
 import { tags } from './tags.js';
 
-export function renderWeek({ entries, truncated, M, isCurrent, readOnly, extra }) {
-  const ranked = rankGroups(M.groups, entries, M.config);
+const names = (list, more) => list.slice(0, 2).join(', ') + (list.length > 2 ? ` và ${list.length - 2} ${more} khác` : '');
+const card = (label, value, sub, cls = '') => h('div', { class: 'card tk-in ' + cls }, h('div', { class: 'tk-in-l' }, label), h('div', { class: 'tk-in-v' }, value), sub && h('div', { class: 'tk-in-s muted' }, sub));
+
+// prev = entries of the week before (null = unknown)
+function insightCards({ entries, prev, M, gm, sm }) {
+  const I = insights({ groups: M.groups, entries, prev, config: M.config });
+  const gn = id => gm.get(id)?.name || 'Tổ đã xoá';
+  const a = I.improved;
+  const c1 = !a ? card('Tiến bộ nhất', '—', prev ? 'Chưa có tổ nào' : 'Không tải được tuần trước')
+    : card('Tiến bộ nhất', names(a.groups.map(g => g.name), 'tổ'), a.delta ? `${a.delta > 0 ? '↑' : '↓'} ${fmtNum(Math.abs(a.delta))} so với tuần trước` : 'Bằng tuần trước', a.delta > 0 ? 'is-pos' : a.delta < 0 ? 'is-neg' : '');
+  const t = I.topStudent, st = t && t.ids.map(id => sm.get(id)).filter(Boolean);
+  const c2 = !t ? card('Được cộng nhiều nhất', '—', 'Chưa có bạn nào được cộng')
+    : card('Được cộng nhiều nhất', names(t.ids.map(id => sm.get(id)?.name || 'Học sinh đã xoá'), 'bạn'),
+      [fmtPts(t.points), st.length === 1 && st[0].groupId ? gn(st[0].groupId) : ''].filter(Boolean).join(' · '), 'is-pos');
+  const r = I.topRule;
+  const c3 = !r ? card('Lỗi hay gặp nhất', '—', 'Chưa có lỗi nào')
+    : card('Lỗi hay gặp nhất', r.name, `${r.times} lần · ` + r.groups.slice(0, 3).map(([g, n]) => `${gn(g)} (${n})`).join(', ') + (r.groups.length > 3 ? '…' : ''), 'is-neg');
+  return h('section', { class: 'tk-ins', 'aria-label': 'Nổi bật' }, c1, c2, c3);
+}
+
+export function renderWeek({ entries, prev, truncated, M, isCurrent, readOnly, extra }) {
+  const ranked = rankGroups(M.groups, entries, M.config), rt = rankTexts(ranked);
   const ctx = { gm: new Map(M.groups.map(g => [g.id, g])), sm: new Map(M.students.map(s => [s.id, s])), readOnly, tags, voidExtra: extra?.voidExtra };
   const out = [];
   if (truncated) out.push(h('div', { class: 'note' }, 'Chỉ hiển thị 1000 điểm đầu tiên của tuần.'));
   if (isCurrent) out.push(h('div', { class: 'note' }, 'Tuần đang diễn ra, điểm có thể còn thay đổi.'));
-  out.push(h('section', { class: 'lb', 'aria-label': 'Xếp hạng' }, ranked.map(r => h('div', { class: `lb-row g-${r.group.color}` },
-    h('span', { class: 'rank' }, r.rank),
-    h('span', { class: 'tile' }, ((r.group.name || '?').match(/\d+/) || [(r.group.name || '?')[0]])[0]),
-    h('div', { class: 'lb-id' }, h('div', { class: 'lb-name-row' }, h('span', { class: 'lb-name' }, r.group.name)),
-      h('div', { class: 'lb-sub' }, plusMinus(r))),
-    h('div', { class: 'lb-score' }, h('span', { class: 'lb-total' }, fmtNum(r.total)))))));
-  const ok = entries.filter(e => e.status === 'ok'), use = new Map();
-  ok.filter(e => e.points < 0).forEach(e => use.set(e.ruleName, (use.get(e.ruleName) || 0) + 1));
-  const top = [...use].sort((a, b) => b[1] - a[1]).slice(0, 3);
-  out.push(h('section', { class: 'card' }, h('h2', null, 'Nổi bật'),
-    top.length ? h('ol', { class: 'tk-top' }, top.map(([n, c]) => h('li', null, h('span', null, n), h('b', null, `${c} lần`)))) : h('p', { class: 'muted' }, 'Chưa có vi phạm nào.'),
-    h('p', { class: 'muted' }, `${ok.filter(e => e.points > 0).length} lần cộng · ${ok.filter(e => e.points < 0).length} lần trừ`)));
-  if (extra?.top) out.push(extra.top);
-  out.push(h('h2', { class: 'tk-sec' }, 'Chi tiết từng tổ'));
+  out.push(h('section', { class: 'lb tk-lb', 'aria-label': 'Xếp hạng (bấm để xem chi tiết)' }, ranked.map(r => rankRow(r, rt.get(r.group.id), entries, M.students, ctx))));
   if (!entries.length) out.push(emptyState({ icon: 'history', title: 'Tuần này chưa có điểm nào' }));
-  ranked.forEach(r => out.push(groupDetail(r, entries, M.students, ctx)));
+  else out.push(insightCards({ entries, prev, M, gm: ctx.gm, sm: ctx.sm }));
+  if (extra?.top) out.push(extra.top);
   return out;
 }
