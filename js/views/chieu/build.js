@@ -1,6 +1,6 @@
 // Trình chiếu: PURE slide builder (no DOM). buildSlides({entries,groups,students,config,weekLabel,isCurrent,daysLeft}) -> slides[].
 // Only status 'ok' counts; 'pending' is only counted per tổ; 'void' is never shown.
-import { rankGroups, studentNet } from '../../scoring.js';
+import { rankGroups, studentNet, baseOf } from '../../scoring.js';
 
 const vi = (a, b) => String(a).localeCompare(String(b), 'vi');
 const num = g => { const m = /\d+/.exec(g.name || ''); return m ? +m[0] : Infinity; };
@@ -9,16 +9,18 @@ export const tempTag = n => (n > 0 ? `Tạm tính · còn ${n} ngày` : 'Tạm t
 const gref = g => ({ id: g.id, name: g.name, color: g.color || 'slate' });
 
 // one recorded entry, as shown in the detail modal (data already loaded for the slide; no extra reads)
-const evOf = (e, sm) => ({ name: (e.studentId && sm.get(e.studentId)?.name) || 'Cả tổ', rule: e.ruleName, points: e.points, at: e.at || 0, by: e.byName || '' });
+const evOf = (e, sm, g) => ({ name: (e.studentId && sm.get(e.studentId)?.name) || 'Cả tổ', rule: e.ruleName, points: e.points, at: e.at || 0, by: e.byName || '', ...(g ? { group: gref(g) } : {}) });
+// slide label for a rule: first clause before "(" (full text stays in the detail modal)
+export const shortRule = n => { const t = String(n || '').split('(')[0].replace(/[\s,;:.–—-]+$/, '').trim(); return t || String(n || ''); };
 const byAt = (a, b) => b.at - a.at;
 
-function groupSlide(g, entries, sm, net) {
+function groupSlide(g, entries, sm, net, base) {
   const mine = entries.filter(e => e.groupId === g.id && e.status !== 'void');
   const ok = mine.filter(e => e.status === 'ok' && e.points), pending = mine.filter(e => e.status === 'pending').length;
   const pos = ok.filter(e => e.points > 0), neg = ok.filter(e => e.points < 0);
   const by = new Map();
   for (const e of ok) {
-    const k = (e.points > 0 ? '+' : '-') + e.ruleName, l = by.get(k) || { ruleName: e.ruleName, sign: e.points > 0 ? 1 : -1, count: 0, points: 0, names: [], items: [] };
+    const k = (e.points > 0 ? '+' : '-') + e.ruleName, l = by.get(k) || { ruleName: e.ruleName, short: shortRule(e.ruleName), sign: e.points > 0 ? 1 : -1, count: 0, points: 0, names: [], items: [] };
     l.count++; l.points += e.points; l.items.push(evOf(e, sm));
     const n = e.points > 0 && e.studentId && sm.get(e.studentId)?.name;
     if (n && !l.names.includes(n)) l.names.push(n);
@@ -28,9 +30,13 @@ function groupSlide(g, entries, sm, net) {
   const lines = all.slice(0, 6), density = lines.length <= 3 ? 'large' : lines.length <= 5 ? 'medium' : 'compact';
   const best = [...net].filter(([id, v]) => v > 0 && sm.get(id)?.groupId === g.id)
     .map(([id, v]) => ({ name: sm.get(id).name, net: v })).sort((a, b) => b.net - a.net || vi(a.name, b.name))[0] || null;
+  const lost = new Map();
+  for (const e of neg) if (e.studentId && sm.get(e.studentId)?.groupId === g.id) lost.set(e.studentId, (lost.get(e.studentId) || 0) - e.points);
+  const worst = [...lost].map(([id, v]) => ({ name: sm.get(id).name, minus: v })).sort((a, b) => b.minus - a.minus || vi(a.name, b.name))[0] || null;
+  const plusSum = pos.reduce((s, e) => s + e.points, 0), minusSum = Math.abs(neg.reduce((s, e) => s + e.points, 0));
   return {
-    type: 'group', group: gref(g), plusCount: pos.length, minusCount: neg.length,
-    plusSum: pos.reduce((s, e) => s + e.points, 0), minusSum: Math.abs(neg.reduce((s, e) => s + e.points, 0)),
+    type: 'group', group: gref(g), base, total: base + plusSum - minusSum, worst, plusCount: pos.length, minusCount: neg.length,
+    plusSum, minusSum,
     lines, density, more: all.length - lines.length, star: best, pending, empty: ok.length === 0,
   };
 }
@@ -40,7 +46,7 @@ function topSlides(entries, groups, sm) {
   const gm = new Map(groups.map(g => [g.id, g])), ok = entries.filter(e => e.status === 'ok' && e.points && gm.has(e.groupId));
   const agg = (list, keyOf, mk) => {
     const m = new Map();
-    for (const e of list) { const k = keyOf(e); if (k == null) continue; const u = m.get(k) || { ...mk(e, k), count: 0, total: 0, items: [] }; u.count++; u.total += Math.abs(e.points); u.items.push(evOf(e, sm)); m.set(k, u); }
+    for (const e of list) { const k = keyOf(e); if (k == null) continue; const u = m.get(k) || { ...mk(e, k), count: 0, total: 0, items: [] }; u.count++; u.total += Math.abs(e.points); u.items.push(evOf(e, sm, gm.get(e.groupId))); m.set(k, u); }
     return [...m.values()].map(u => ({ ...u, items: u.items.sort(byAt) }));
   };
   const stu = (e, id) => { const st = sm.get(id); return { id, name: st.name, group: gref(gm.get(st.groupId)) }; };
@@ -89,7 +95,8 @@ function finaleSlide(groups, entries, config, isCurrent) {
 export function buildSlides({ entries = [], groups = [], students = [], config = {}, weekLabel = '', isCurrent = false, daysLeft = 0 }) {
   const gs = orderGroups(groups), sm = new Map(students.map(s => [s.id, s])), net = studentNet(entries);
   const out = [{ type: 'title', title: 'Tổng kết tuần', weekLabel, isCurrent, daysLeft, tag: isCurrent ? tempTag(daysLeft) : '', className: config.className || '', school: config.school || '' }];
-  for (const g of gs) out.push(groupSlide(g, entries, sm, net));
+  const base = baseOf(config);
+  for (const g of gs) out.push(groupSlide(g, entries, sm, net, base));
   for (const t of topSlides(entries, gs, sm)) if (t) out.push(t);
   if (gs.length) out.push(finaleSlide(gs, entries, config, isCurrent));
   return out;

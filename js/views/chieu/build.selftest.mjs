@@ -126,3 +126,15 @@ for (const n of [2, 4, 8]) { const f = run([E({ groupId: 'g1', points: 5 }), E({
 const ph = pod(4, [E({ groupId: 'g2', points: -200 })]); assert.equal(ph.at(-1).h, 1); assert.equal(ph.find(x => x.group.name === 'Tổ 2').h, 0.35);
 assert.equal(run([], mk(2)).at(-1).isCurrent, false);
 console.log('podium selftest OK');
+
+// 11. v4 tổ slide: final score + base, short rule names, "bị trừ nhiều nhất"; tiles carry the tổ on every detail item
+import { shortRule } from './build.js';
+assert.equal(shortRule('Thiếu nghiêm túc trong giờ học (không tập trung, làm việc riêng)'), 'Thiếu nghiêm túc trong giờ học');
+assert.equal(shortRule('Đi muộn'), 'Đi muộn'); assert.equal(shortRule('(Khác)'), '(Khác)'); assert.equal(shortRule('Nói chuyện, ( x )'), 'Nói chuyện');
+{ const v = buildSlides({ entries: [E({ points: 6, studentId: 's_g1_1', ruleName: 'Phát biểu (xây dựng bài)' }), E({ points: -3, studentId: 's_g1_2' }), E({ points: -1, studentId: 's_g1_3' }), E({ points: -1, studentId: 's_g1_3' }), E({ points: -4 })],
+    groups: mk(2), students, config: { baseScore: 100 }, weekLabel: '' });
+  const g = v[1]; assert.deepEqual([g.base, g.total], [100, 97]); assert.deepEqual(g.worst, { name: 'HS g1.2', minus: 3 });
+  assert.equal(g.lines.find(l => l.sign > 0).short, 'Phát biểu'); assert.equal(v[2].worst, null); assert.equal(v[2].total, 100);
+  assert.equal(v.at(-1).board.find(r => r.group.id === 'g1').total, g.total);
+  assert.ok(v.find(s => s.type === 'minus').rules[0].items.every(it => it.group && it.group.id === 'g1')); }
+console.log('chieu v4 selftest OK');

@@ -4,12 +4,22 @@ import { icon } from '../../ui/icons.js';
 import { fmtPts, fmtDate, fmtTime } from '../../format.js';
 import { nm, maskNames } from './slides.js';
 
+// byStudent drill-down: one row per student (name + tổ chip + count + total), newest first; the rule text sits once in the header
+function perStudent(items) {
+  const m = new Map();
+  for (const it of items) { const k = it.name + '|' + (it.group?.id || ''), u = m.get(k) || { name: it.name, group: it.group, count: 0, points: 0, at: 0 }; u.count++; u.points += it.points; u.at = Math.max(u.at, it.at); m.set(k, u); }
+  return [...m.values()].sort((a, b) => Math.abs(b.points) - Math.abs(a.points) || b.count - a.count || b.at - a.at);
+}
+const stuRow = u => h('li', { class: u.points > 0 ? 'p' : 'n' },
+  h('div', { class: 'tp-l1' }, h('b', { class: 'tp-ln' }, nm(u.name)), h('b', { class: 'tp-lp' }, fmtPts(u.points))),
+  h('div', { class: 'tp-l2 tp-l2s' }, u.group && h('span', { class: `tp-chip g-${u.group.color}` }, u.group.name), `${u.count} lần · gần nhất ${fmtDate(u.at)} ${fmtTime(u.at)}`));
+
 // openModal(root, {title, sub, color, items}, hide, onClose) -> { close() }
 export function openModal(root, d, hide, onClose) {
   const prev = document.activeElement, items = d.items || [];
   const x = h('button', { class: 'tp-x', type: 'button', 'aria-label': 'Đóng' }, icon('x', 20));
   const list = h('ul', { class: 'tp-list', tabindex: '0', 'aria-label': 'Chi tiết' }, items.length
-    ? items.map(it => h('li', { class: it.points > 0 ? 'p' : 'n' },
+    ? d.byStudent ? perStudent(items).map(stuRow) : items.map(it => h('li', { class: it.points > 0 ? 'p' : 'n' },
       h('div', { class: 'tp-l1' }, h('b', { class: 'tp-ln' }, nm(it.name)), h('b', { class: 'tp-lp' }, fmtPts(it.points))),
       h('div', { class: 'tp-l2' }, `${it.rule} · ${fmtDate(it.at)} ${fmtTime(it.at)}${it.by ? ` · ${it.by} ghi` : ''}`)))
     : h('li', { class: 'tp-none' }, 'Không có ghi nhận nào'));

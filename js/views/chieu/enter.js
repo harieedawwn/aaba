@@ -19,15 +19,16 @@ export function enter(s, el) {
   } else if (s.type === 'group') {
     play(q('.ch-side'), [{ transform: stacked() ? 'translateY(-100%)' : 'translateX(-100%)' }, { transform: 'none' }], { duration: 520 });
     all('.ch-w').forEach((w, i) => rise(w, 160 + i * 80, 40, 520));
-    fade(q('.ch-counts'), 260); nums(q('.ch-net'), 300); fade(q('.ch-empty'), 300); fade(q('.ch-pend'), 700);
+    rise(q('.ch-gtile'), 120, 20, 460); rise(q('.ch-score'), 260, 20, 480); nums(q('.ch-score'), 300); fade(q('.ch-delta'), 700);
+    all('.ch-stat').forEach((x, i) => rise(x, 240 + i * 90, 18, 440)); nums(q('.ch-stats'), 320); fade(q('.ch-empty'), 300); fade(q('.ch-pend'), 700);
     const L = all('.ch-lines li');
     L.forEach((li, i) => {
       const d = 420 + Math.min(i, 5) * 65;
       play(li, [{ opacity: 0, transform: 'translateX(48px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: d });
       play(li.querySelector('.ch-amt'), [{ transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 340, delay: d + 300 });
     });
-    const st = q('.ch-star'), sd = 420 + L.length * 65 + 120;
-    if (st) { play(st, [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: sd }); nums(st, sd); }
+    const sd = 420 + Math.min(L.length, 6) * 65 + 120;
+    all('.ch-star').forEach((st, i) => { play(st, [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: sd + i * 90 }); nums(st, sd + i * 90); });
   } else if (s.type === 'minus' || s.type === 'plus') {
     rise(q('.tp-head'), 0, 16, 420); nums(q('.tp-head'), 120); rise(q('.tp-gs'), 100, 20, 460); nums(q('.tp-gs'), 220);
     all('.ch-col').forEach((c, ci) => {

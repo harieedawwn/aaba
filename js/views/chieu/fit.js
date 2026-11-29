@@ -6,8 +6,8 @@ const land = () => !matchMedia('(max-width:899px),(orientation:portrait)').match
 const high = el => [...el.querySelectorAll('.pd-area')].some(a => { const t = a.getBoundingClientRect().top - 1; return [...a.children].some(c => c.getBoundingClientRect().top < t); });
 // HORIZONTAL overflow too (scrollWidth > clientWidth): columns/cards (.ch-main/.ch-cols/.ch-col/.bd-rows) and rows (Nổi bật + tổ lines, star card, board rows, tổ side)
 const wide = c => c.scrollWidth > c.clientWidth + 1;
-const over = el => [el, ...el.querySelectorAll('.ch-main,.ch-cols,.ch-col,.pd-area,.pd-hero,.bd-rows')].some(c => c.scrollHeight > c.clientHeight + 1)
-  || [...el.querySelectorAll('.ch-main,.ch-cols,.ch-col,.bd-rows,.ch-ol li,.tp-gs,.tp-head,.ch-lines li,.ch-star,.bd-row,.ch-side')].some(wide) || high(el);
+const over = el => [el, ...el.querySelectorAll('.ch-main,.ch-cols,.ch-col,.pd-area,.pd-hero,.bd-rows,.ch-side')].some(c => c.scrollHeight > c.clientHeight + 1)
+  || [...el.querySelectorAll('.ch-main,.ch-cols,.ch-col,.bd-rows,.ch-ol li,.tp-gs,.tp-head,.ch-lines li,.ch-star,.bd-row,.ch-side,.tp-g,.ch-stat,.ch-score')].some(wide) || high(el);
 
 // Hay bị trừ / Bạn nổi bật still too tall at 0.6: drop the last row of the longest list (keep >= 2 per list), re-fit; last resort = scroll.
 function trimTop(el) {

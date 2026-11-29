@@ -299,3 +299,63 @@ body.chieu-on .nav,body.chieu-on .banner{display:none!important}
 @media (hover:hover) and (pointer:fine){.ch-tap:hover{transform:translateY(-1px)}.ch-tap:active{transform:translateY(calc(var(--s)*.3)) scale(.985)}}
 @media (max-width:899px),(orientation:portrait){.tp-big b{font-size:calc(var(--s)*6.4)}.tp-g.top{flex-basis:100%}.tp-g{flex-basis:calc(var(--s)*16)}}
 @media (prefers-reduced-motion:reduce){.tp-ov,.tp-md{animation:none}.ch-tap{transition:none}}
+/* Trình chiếu v4 tổ slide: narrow colour band (tile, name, week score, base → score) + stat pair + short rule rows + star/worst pair */
+.ch-group.ch-v4{grid-template-columns:minmax(0,22%) minmax(0,1fr)}
+.ch-v4 .ch-side{flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--s)*1.2);text-align:center;min-width:0;padding:calc(var(--s)*3) calc(var(--s)*2) calc(var(--s)*3) max(calc(var(--s)*2.4),min(var(--zw),64px))}
+.ch-v4 .ch-gtile{width:calc(var(--s)*7);height:calc(var(--s)*7);font-size:calc(var(--s)*4);background:var(--go);color:var(--gc);flex:none}
+.ch-v4 .ch-gname{font-size:calc(var(--s)*4.4);white-space:nowrap;max-width:100%}
+.ch-score{display:flex;flex-direction:column;align-items:center;line-height:1;font-variant-numeric:tabular-nums;min-width:0}
+.ch-scv{font-size:calc(var(--s)*10);font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.ch-scu{font-size:calc(var(--s)*2.4);font-weight:600;opacity:.9;margin-top:calc(var(--s)*.4)}
+.ch-delta{margin:0;font-size:calc(var(--s)*2.2);font-weight:600;opacity:.9;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ch-v4 .ch-main{padding-top:calc(var(--s)*3.4);gap:calc(var(--s)*1.6)}
+.ch-stats{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--s)*1.6)}
+.ch-stat{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:calc(var(--s)*1.4);align-items:baseline;padding:calc(var(--s)*1.1) calc(var(--s)*1.8);background:var(--surface-2);border-radius:var(--r-m);border-left:calc(var(--s)*.7) solid var(--pos-text);min-width:0}
+.ch-stat.n{border-left-color:var(--neg-text)}
+.ch-stl{grid-area:1/1;font-size:calc(var(--s)*2.4);font-weight:600;color:var(--text-2)}
+.ch-stv{grid-area:1/2/3/3;justify-self:end;align-self:center;font-size:calc(var(--s)*5.2);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ch-stat.p .ch-stv{color:var(--pos-text)}.ch-stat.n .ch-stv{color:var(--neg-text)}
+.ch-stc{grid-area:2/1;font-size:max(12px,calc(var(--s)*1.9));color:var(--text-2);white-space:nowrap}
+.ch-v4 .ch-ltap{grid-template-columns:minmax(0,1fr) auto auto auto}
+.ch-v4 .ch-lines .ch-rn{grid-area:auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.ch-v4 .ch-lines .ch-amt{grid-area:auto}
+.ch-x{align-self:center;padding:calc(var(--s)*.15) calc(var(--s)*.9);border-radius:var(--r-pill);background:var(--surface-2);color:var(--text-2);font-size:calc(var(--lf)*.72);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ch-x0{width:0}
+.ch-pair{margin-top:auto;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--s)*1.6)}
+.ch-pair.one{grid-template-columns:1fr}
+.ch-pair .ch-star{margin:0;min-width:0}
+.ch-worst{border-left-color:var(--neg-text)!important}
+/* portrait / narrow: the band becomes a top strip — tile + name left, score right */
+@media (max-width:899px),(orientation:portrait){
+.ch-group.ch-v4{grid-template-columns:minmax(0,1fr)}
+.ch-v4 .ch-side{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"t n s" "t d s";column-gap:calc(var(--s)*2);row-gap:calc(var(--s)*.3);text-align:left;justify-items:start;padding:calc(var(--s)*1.8) calc(var(--s)*3) calc(var(--s)*1.8) max(calc(var(--s)*3),60px)}
+.ch-v4 .ch-gtile{grid-area:t;width:calc(var(--s)*6);height:calc(var(--s)*6);font-size:calc(var(--s)*3.4)}
+.ch-v4 .ch-gname{grid-area:n;align-self:end;font-size:calc(var(--s)*4.4)}
+.ch-v4 .ch-delta{grid-area:d;align-self:start}
+.ch-v4 .ch-score{grid-area:s;justify-self:end;align-items:flex-end}.ch-scv{font-size:calc(var(--s)*8)}
+.ch-v4 .ch-main{padding-top:calc(var(--s)*2.4)}
+.ch-stv{font-size:calc(var(--s)*4.4)}
+}
+@media (orientation:portrait){
+.ch-stat{grid-template-columns:minmax(0,1fr);padding:calc(var(--s)*1) calc(var(--s)*1.4)}.ch-stv{grid-area:auto;justify-self:start}.ch-stl,.ch-stc{grid-area:auto}
+.ch-v4.ch-group,.ch-v4.ch-group[data-density]{--lf:calc(var(--s)*2.5);--nf:calc(var(--s)*1.9)}
+.ch-v4 .ch-gname{font-size:calc(var(--s)*3.6)}.ch-scv{font-size:calc(var(--s)*6.5)}.ch-v4 .ch-score{margin-left:calc(var(--s)*1)}
+.ch-v4 .ch-ltap{grid-template-columns:minmax(0,1fr) auto auto auto;row-gap:calc(var(--s)*.4)}
+.ch-v4 .ch-lines .ch-rn{grid-area:1/1/2/4}.ch-v4 .ch-ltap .ch-nl{grid-area:2/1/3/2;align-self:center}
+.ch-v4 .ch-ltap .ch-x{grid-area:2/2}.ch-v4 .ch-ltap .ch-x0{display:none}.ch-v4 .ch-lines .ch-amt{grid-area:2/3}.ch-v4 .ch-ltap .ch-chev{grid-area:1/4/3/5}
+}
+/* Hay bị trừ: a tổ name never wraps (fit shrinks instead) */
+.tp-gn{white-space:nowrap}
+/* podium: hidden columns show as equal "?" slots (no height spoiler) until revealed */
+.pd .pd-col.ch-off{visibility:visible;height:60%}
+.pd .pd-col.ch-off .pd-in{visibility:hidden}
+.pd .pd-col.ch-off .pd-bar{background:transparent;border:calc(var(--s)*.3) dashed var(--border)}
+.pd .pd-col.ch-off::after{content:'?';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)*6);font-weight:800;color:var(--border)}
+.pd.is-hero .pd-col.ch-off{visibility:hidden}
+@media (max-width:899px),(orientation:portrait){.pd .pd-col.ch-off{height:auto;min-height:calc(var(--s)*7);border-style:dashed}.pd .pd-col.ch-off .pd-bar{display:none}}
+.tp-minus .tp-g{grid-template-columns:auto max-content minmax(0,1fr) auto;flex:1 1 auto}.tp-minus .tp-gv{justify-self:end}
+.tp-minus .ch-col:last-child .tp-who{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.ch-v4[data-density=large]{--lf:calc(var(--s)*3.4);--nf:calc(var(--s)*2.3)}
+.ch-v4[data-density=medium]{--lf:calc(var(--s)*2.8)}
+/* edge click zones: 7vw (min 64px) instead of 14vw, so content is not squeezed into the middle on wide screens */
+@media (hover:hover) and (pointer:fine){.ch{--zw:max(64px,7vw)}}
