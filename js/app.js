@@ -16,6 +16,7 @@ const NAV = [
   { path: '/tongket', label: 'Tổng kết', icon: 'recap' },
   { path: '/lichsu', label: 'Nhật ký', icon: 'history' },
   { path: '/ghi', label: 'Ghi điểm', icon: 'plus', cls: 'ghi', show: () => can('record') },
+  { path: '/diemdanh', label: 'Điểm danh', icon: 'attend', show: () => can('attend') },
   { path: '/luat', label: 'Thể lệ', icon: 'book' },
   { path: '/duyet', label: 'Xác nhận', icon: 'check', wide: true, badge: true, show: () => can('approve') },
   { path: '/quanly', label: 'Quản lý', icon: 'settings', wide: true, show: () => can('manage') },

@@ -1,6 +1,6 @@
 // Local adapter: memory + localStorage. Generic primitives only; domain logic lives in store.js.
 // watch(col, cb, opts): entries need opts.range | status | studentId. 'config' delivers the single config object.
-import { buildDemo } from './seed.js';
+import { buildDemo, demoAttendance } from './seed.js';
 const KEY = 'aaba.local.v1', RK = 'aaba.role', UK = 'aaba.uid';
 const ROLES = ['dev', 'admin', 'teacher', 'recorder', 'student', 'guest'];
 let db, subs = [];
@@ -19,6 +19,7 @@ function filterEntries(a, o) {
 }
 function emit(s) {
   const { col, cb, opts } = s;
+  if (opts.doc != null) { const d = db[col]?.[opts.doc]; return cb(d ? clone({ id: opts.doc, ...d }) : null); }
   if (col === 'config') return cb(clone({ id: 'main', ...db.config }));
   let a = Object.entries(db[col] || {}).map(([id, d]) => ({ id, ...d }));
   if (col === 'entries') a = filterEntries(a, opts);
@@ -51,6 +52,7 @@ function demoSession() {
 export async function init() {
   try { const raw = JSON.parse(localStorage.getItem(KEY)); db = raw && raw.v === 2 ? raw : null; } catch { db = null; }
   if (!db) db = buildDemo();
+  db.attendance ||= demoAttendance(); // older local data: add the Điểm danh demo once (local only)
   persist();
   addEventListener('storage', e => {
     if (e.key !== KEY || !e.newValue) return;
@@ -85,6 +87,24 @@ export async function set(col, id, data, o = {}) {
   if (col === 'config') db.config = merge ? { ...db.config, ...clone(data) } : clone(data);
   else (db[col] ||= {})[id] = merge ? { ...(db[col][id] || {}), ...clone(data) } : clone(data);
   persist(); notify(col);
+}
+// One doc, live: cb(doc|null). Same shape as adapter.firebase.js watchDoc.
+export function watchDoc(col, id, cb) { return watch(col, cb, { doc: id }); }
+// patch(col, id, fields, {del, ts}): merge-safe write. Keys may be dotted paths ('marks.s_1_1') = replace that nested field only;
+// del = paths to remove; ts = fields set to the server time. Creates the doc when missing.
+export async function patch(col, id, fields, { del = [], ts = [] } = {}) {
+  const d = (db[col] ||= {})[id] ||= {};
+  const at = (path, fn) => { const k = path.split('.'), last = k.pop(); let o = d; for (const x of k) o = o[x] ||= {}; fn(o, last); };
+  for (const [k, v] of Object.entries(fields)) at(k, (o, l) => { o[l] = clone(v); });
+  for (const k of del) at(k, (o, l) => { delete o[l]; });
+  for (const k of ts) d[k] = Date.now();
+  persist(); notify(col);
+}
+// Điểm danh range [a, b] of ISO dates (inclusive), one-time.
+export async function attendBetween(a, b) {
+  const out = Object.entries(db.attendance || {}).filter(([id]) => id >= a && id <= b).map(([id, d]) => ({ id, ...clone(d) }));
+  docsIn += out.length;
+  return out;
 }
 export async function remove(col, id) { delete db[col]?.[id]; persist(); notify(col); }
 export const dump = async () => clone(db);

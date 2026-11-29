@@ -28,6 +28,8 @@ const P = {
   expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   download: 'M12 4v11M7 11l5 5 5-5M5 20h14',
   today: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M11 13.5l-2 2 2 2M9 15.5h4.5a1.5 1.5 0 0 0 0-3H13',
+  attend: 'M9 4h6v3H9zM9 5.5H6v15h12v-15h-3M9 14l2 2 4-4.5',
+  excused: 'M4 6h16v12H4zM4 7l8 6 8-6',
 };
 export function icon(name, size = 22, cls = '') {
   const t = document.createElement('template');

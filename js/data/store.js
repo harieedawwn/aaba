@@ -12,12 +12,14 @@
  *  invalidateWeek(key)            pendingEntries(cb) / studentEntries(id, cb) -> unsubscribe, realtime
  *  stats()                        -> {docs} docs delivered by the server this session
  *  createInvite(inv) -> code      revokeInvite(code)   joinWithCode(code)   claimStudent(studentId)
+ *  attendWatch(date,cb) attendRange(a,b) attendSet(date,sid,mark|null) attendDone(date)  (Điểm danh, attendstore.js)
  *  exportConfig({withEntries})    importConfig(obj, 'merge'|'replace')      signOut()
  */
 import { BACKEND, APP_VERSION } from '../config.js';
 import { getSession, setSession, can, role, clearGate } from '../session.js';
 import { bind, reconcile } from './weekstore.js';
 import { bind as bindEntries } from './entrystore.js';
+import { bind as bindAttend } from './attendstore.js';
 import { baseOf } from '../scoring.js';
 let A;
 const ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -26,7 +28,7 @@ const need = (ok, msg = 'Bạn không có quyền làm việc này') => { if (!o
 
 export async function init() {
   A = BACKEND === 'firebase' ? await import('./adapter.firebase.js') : await import('./adapter.local.js');
-  bind(A); bindEntries(A);
+  bind(A); bindEntries(A); bindAttend(A);
   let { session } = await A.init();
   if (session?.role === 'guest') session = await guestInit(session);
   setSession(session);
@@ -89,6 +91,7 @@ export function on(col, cb, opts = {}) {
   };
 }
 export { pendingEntries, studentEntries, onWeek, weekEntries, invalidateWeek, stats, entryState, entryError, onOutbox, retryEntry, dismissEntry } from './weekstore.js';
+export { attendWatch, attendRange, attendSet, attendDone } from './attendstore.js';
 export { newEntryId, addEntry, addEntries, editEntry, ruleUsable, purgeEntries, voidEntry, approveEntry } from './entrystore.js';
 export async function saveDoc(col, id, data) {
   need(can('edit'));

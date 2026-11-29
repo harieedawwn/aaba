@@ -5,6 +5,7 @@
   --pos:#16A06A;--pos-tint:#DDF4E8;--pos-text:#0D7549;--on-pos:#FFFFFF;
   --neg:#E5484D;--neg-tint:#FDE4E4;--neg-text:#C42F35;--on-neg:#FFFFFF;
   --warn:#9A6700;--warn-tint:#FFF1CC;--warn-text:#8A5B00;
+  --info:#2F5FE3;--info-tint:#E6EDFF;--info-text:#1F45B5;
   --r-s:12px;--r-m:16px;--r-l:24px;--r-pill:999px;
   --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--sp-8:32px;--sp-12:48px;
   --fs-12:12px;--fs-13:13px;--fs-15:15px;--fs-16:16px;--fs-17:17px;--fs-22:22px;--fs-30:30px;--fs-44:44px;--fs-60:60px;
@@ -18,6 +19,7 @@
   --pos:#3DCB8B;--pos-tint:#1B2B24;--pos-text:#4AD494;--on-pos:#13151A;
   --neg:#FF7A70;--neg-tint:#33201F;--neg-text:#FF8F86;--on-neg:#13151A;
   --warn:#E8B339;--warn-tint:#2E2711;--warn-text:#E8B339;
+  --info:#7FA2FF;--info-tint:#1C2A4D;--info-text:#A9C1FF;
   --overlay:rgba(0,0,0,.55);
 }
 /* Tổ colors: --gc solid strong, --gt soft tint, --go text on strong */

@@ -8,6 +8,7 @@ import { toast } from '../ui/toast.js';
 import { bell, themeToggle, entryRow, skeletonCards, emptyState } from '../ui/components.js';
 import { countUp, flip, stagger, floatDelta } from '../ui/anim.js';
 import { getSession, can, role } from '../session.js';
+import { homeCard } from '../attend/card.js';
 
 const memo = new Map(); let memoOrder = ''; // last shown values: remount animates from them
 const COLS = ['config', 'groups', 'students', 'entries'];
@@ -36,6 +37,7 @@ export default function home() {
   const hero = h('div'), board = h('div', { class: 'lb' }, skeletonCards(4));
   const side = h('div', { class: 'side-stack side' });
   const latest = h('div', { class: 'entries' });
+  const att = homeCard(); // Điểm danh hôm nay (hidden on Sundays)
   const el = h('div', { class: 'view home' },
     h('header', { class: 'hdr' }, h('div', { class: 'hdr-main' }, hello, lead), bell(), themeToggle()),
     h('div', { class: 'hdr-prog' }, wk, wkT),
@@ -98,7 +100,7 @@ export default function home() {
     if (!latestDone && rows.length) { stagger(latest.children); latestDone = true; }
     const pend = S.pending || [];
     const myPend = pend.filter(e => e.groupId === getSession()?.groupId).length;
-    const cards = [];
+    const cards = [att.el];
     if (can('approve')) cards.push(h('section', { class: 'card need' }, h('div', null, h('b', null, 'Cần xác nhận'), h('div', { class: 'muted' }, pend.length ? `${pend.length} điểm đang chờ` : 'Không có điểm nào đang chờ')),
       h('a', { class: 'btn pressable', href: '#/duyet' }, 'Xem')));
     else if (role() === 'recorder' && myPend) cards.push(h('section', { class: 'card' }, h('b', null, `${myPend} điểm đang chờ xác nhận`)));
@@ -125,11 +127,12 @@ export default function home() {
       : !b ? `${a.group.name} đang dẫn đầu.`
       : a.total === b.total ? `${a.group.name} và ${b.group.name} đang bằng điểm.`
       : `${a.group.name} đang dẫn đầu, hơn ${b.group.name} ${fmtNum(a.total - b.total)} điểm.`;
+    att.update(S.groups, S.students);
     renderSide(ranked);
   }
   const subs = ['config', 'groups', 'students'].map(c => store.on(c, v => { S[c] = v; update(); }));
   subs.push(store.onWeek(m => { S.weekStart = m.weekStart; S.entries = m.entries; update(); }));
   S.pending = [];
   if (can('approve') || can('record')) subs.push(store.pendingEntries(es => { S.pending = es; if (S.entries && S.groups && S.students) renderSide(); }));
-  return { el, destroy: () => subs.forEach(u => u()) };
+  return { el, destroy: () => { subs.forEach(u => u()); att.stop(); } };
 }

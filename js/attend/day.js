@@ -1,0 +1,112 @@
+// Điểm danh · tab Hôm nay: summary (sticky), search + filters, tiles by tổ, mark-mode bar (markers). Optimistic per-student writes.
+import { h, put } from '../ui/dom.js';
+import { icon } from '../ui/icons.js';
+import * as store from '../data/store.js';
+import { toast } from '../ui/toast.js';
+import { errMsg, saved } from '../ui/act.js';
+import { copyText } from '../ui/form.js';
+import { fmtTime } from '../format.js';
+import { can, role } from '../session.js';
+import { STATUSES, LABEL, SHORT, summary, reportText, editable, today, shortDay } from './logic.js';
+import { tileGrid, ICON } from './grid.js';
+import { openQuick } from './quick.js';
+
+const MODES = [['one', 'Từng bạn'], ['P', LABEL.P], ['K', LABEL.K], ['T', LABEL.T]];
+const TONE = { P: 'p', K: 'k', T: 't' };
+// dayView(ctx): ctx = {S (config, groups, roster), date} -> {el, setData(), setDate(iso), destroy()}
+export function dayView(ctx) {
+  const st = { doc: undefined, denied: false, opt: new Map(), mode: 'one', status: [], q: '', onlyMarked: null, flash: null };
+  const marker = () => can('attend') && editable(ctx.date, today(), role() === 'dev');
+  const sum = h('div', { class: 'att-sum' }), acts = h('div', { class: 'att-acts' }), note = h('div', { class: 'att-notebox' }), bar = h('div', { class: 'att-bar', hidden: true });
+  const search = h('input', { class: 'input att-search', type: 'search', placeholder: 'Tìm tên…', 'aria-label': 'Tìm tên', autocomplete: 'off',
+    oninput: e => { st.q = e.target.value; paintGrid(); }, onkeydown: e => { if (e.key === 'Escape') { search.value = st.q = ''; paintGrid(); } } });
+  const only = h('button', { class: 'fchip pressable', type: 'button', onclick: () => { st.onlyMarked = !onlyOn(); paintGrid(); } }, 'Chỉ hiện vắng/trễ');
+  let grid = null, gridFor = null;
+  const el = h('div', { class: 'att-day' }, sum, acts, note, h('div', { class: 'att-tools' }, search, only), h('div', { class: 'att-gridbox' }), bar);
+  const onlyOn = () => (st.onlyMarked == null ? !marker() : st.onlyMarked);
+  // effective doc = snapshot + optimistic overrides
+  const eff = () => {
+    if (!st.opt.size) return st.doc;
+    const marks = { ...(st.doc?.marks || {}) };
+    for (const [id, m] of st.opt) m ? (marks[id] = m) : delete marks[id];
+    return { ...(st.doc || { date: ctx.date }), marks };
+  };
+  const curMark = id => eff()?.marks?.[id] || null;
+  const who = id => ctx.S.roster.find(s => s.id === id);
+
+  async function apply(id, mark, { undo = false } = {}) {
+    const prev = curMark(id), s = who(id);
+    if (!s || (!prev && !mark) || (prev && mark && prev.s === mark.s && (prev.n || '') === (mark.n || ''))) return;
+    st.opt.set(id, mark); st.flash = id; paint();
+    try { await store.attendSet(ctx.date, id, mark); }
+    catch (e) { toast(errMsg(e)); st.opt.delete(id); paint(); return; }
+    st.opt.delete(id);
+    if (st.doc !== undefined) paint();
+    if (undo) return toast(saved('Đã hoàn tác'));
+    toast(saved(`${s.name}: ${mark ? LABEL[mark.s] + (mark.n ? ' · ' + mark.n : '') : 'có mặt'}`), { action: { label: 'Hoàn tác', onClick: () => apply(id, prev, { undo: true }) } });
+  }
+  function tap(id) {
+    if (st.mode === 'one') return long(id);
+    const m = curMark(id);
+    apply(id, m?.s === st.mode ? null : { s: st.mode });
+  }
+  function long(id) {
+    const s = who(id); if (!s) return;
+    openQuick({ student: s, group: ctx.S.groups.find(g => g.id === s.groupId), mark: curMark(id), date: ctx.date, doc: eff(), onPick: m => apply(id, m) });
+  }
+  async function classFull(btn) {
+    btn.disabled = true;
+    try { await store.attendDone(ctx.date); } catch (e) { btn.disabled = false; return toast(errMsg(e)); }
+    const n = ctx.S.roster.length;
+    // no Hoàn tác: undoing needs deleting the day's doc, which firestore.rules allow only for dev (see P02 log)
+    toast(saved(`Đã ghi: lớp đủ ${n}/${n}`));
+  }
+  const report = () => reportText({ className: ctx.S.config.className, date: ctx.date, students: ctx.S.roster, doc: eff() });
+
+  function paintSum() {
+    const d = eff(), s = summary(ctx.S.roster, d), mk = marker();
+    const chips = STATUSES.filter(k => mk || s[k]).map(k => h('button', { class: `fchip att-chip is-${TONE[k]} pressable`, type: 'button', 'aria-pressed': String(st.status.includes(k)),
+      onclick: () => { st.status = st.status.includes(k) ? st.status.filter(x => x !== k) : [...st.status, k]; paint(); } }, icon(ICON[k], 16), `${SHORT[k]} ${s[k]}`));
+    const t = d?.at ? fmtTime(d.at).replace(/^0/, '') : '';
+    put(acts,
+      mk && !d && h('button', { class: 'btn btn-accent pressable', type: 'button', onclick: e => classFull(e.currentTarget) }, icon('check', 20), 'Lớp đủ'),
+      h('button', { class: 'btn btn-ghost pressable', type: 'button', onclick: () => copyText(report(), 'Đã sao chép báo cáo') }, icon('copy', 20), 'Sao chép báo cáo'),
+      navigator.share && h('button', { class: 'btn btn-ghost pressable', type: 'button', onclick: () => navigator.share({ text: report() }).catch(() => {}) }, 'Chia sẻ'));
+    put(sum, h('div', { class: 'att-big' }, h('b', null, `${s.present}/${s.total}`), ' có mặt'),
+      chips.length ? h('div', { class: 'fchips wrap att-chips' }, chips) : null,
+      h('div', { class: 'att-status' + (d ? '' : ' warn') }, d ? ['Đã điểm danh', t && ' · ' + t, d.byName && ' · ' + d.byName] : 'Chưa điểm danh'));
+  }
+  function paintBar() {
+    bar.hidden = !marker();
+    if (bar.hidden) return;
+    put(bar, h('div', { class: 'seg att-seg', role: 'group', 'aria-label': 'Cách điểm danh' }, MODES.map(([k, l]) => h('button', { type: 'button', class: k === 'one' ? '' : 'is-' + TONE[k],
+      'aria-pressed': String(st.mode === k), onclick: () => { st.mode = k; paintBar(); } }, l))),
+    h('p', { class: 'att-hint muted' }, st.mode === 'one' ? 'Chạm một bạn để chọn trạng thái.' : `Chạm để đánh dấu “${LABEL[st.mode]}”, chạm lại để bỏ. Giữ lâu để mở chi tiết.`));
+  }
+  function paintGrid() {
+    const mk = marker();
+    if (!grid || gridFor !== mk) { grid = tileGrid({ marker: mk, onTap: tap, onLong: long }); gridFor = mk; put(el.querySelector('.att-gridbox'), grid.el); }
+    only.setAttribute('aria-pressed', String(onlyOn()));
+    grid.paint(ctx.S.roster, ctx.S.groups, eff(), { status: st.status, onlyMarked: onlyOn(), q: st.q }, st.flash);
+    st.flash = null;
+  }
+  function paint() {
+    if (st.denied) {
+      put(sum); put(acts); bar.hidden = true; grid = null;
+      return put(el.querySelector('.att-gridbox'), h('div', { class: 'card att-denied' }, h('b', null, 'Chưa mở được Điểm danh'),
+        h('p', { class: 'muted' }, can('dev') ? 'Cần publish lại firestore.rules (khối attendance).' : 'Tính năng này đang được bật. Hãy thử lại sau.')));
+    }
+    if (st.doc === undefined) return;
+    put(note, can('attend') && !marker() ? h('p', { class: 'muted att-ro' }, `Chỉ sửa được trong 30 ngày gần nhất (${shortDay(ctx.date)} chỉ xem).`) : null);
+    el.classList.toggle('has-bar', marker());
+    paintSum(); paintBar(); paintGrid();
+  }
+  let stop = null;
+  function watch() {
+    stop?.(); st.doc = undefined; st.denied = false; st.opt.clear();
+    put(sum, h('div', { class: 'card skeleton', 'aria-hidden': 'true' }));
+    stop = store.attendWatch(ctx.date, d => { st.doc = d; st.denied = false; paint(); }, { onDenied: () => { st.denied = true; paint(); } });
+  }
+  watch();
+  return { el, setData: paint, setDate: iso => { ctx.date = iso; st.status = []; watch(); }, destroy: () => stop?.() };
+}

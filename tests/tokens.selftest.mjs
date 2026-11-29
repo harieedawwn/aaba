@@ -19,4 +19,12 @@ for (const c of COLOR_IDS) for (const [theme, sel] of [['light', `.g-${c}`], ['d
   const bg = pick(sel, 'tb'), fg = pick(sel, 'tf'), r = contrast(bg, fg);
   assert.ok(r >= 4.5, `groupTag ${c} ${theme}: ${fg} on ${bg} = ${r.toFixed(2)}`); n++;
 }
-console.log(`tokens selftest OK (${n} tổ colour × theme pairs ≥ 4.5:1)`);
+// Điểm danh tiles (css/attend.css): status word (--X-text) and the name (--text) on the status tint (--X-tint), light + dark
+const block = sel => { const m = new RegExp(sel.replace(/[[\]]/g, '\\$&') + '\\{([^}]*)\\}').exec(css); assert.ok(m, 'missing ' + sel); return m[1]; };
+const tok = (b, v) => { const m = new RegExp('--' + v + ':(#[0-9A-Fa-f]{6})').exec(b); assert.ok(m, 'missing --' + v); return m[1]; };
+let a = 0;
+for (const [theme, b] of [['light', block(':root')], ['dark', block(':root[data-theme=dark]')]]) for (const k of ['warn', 'neg', 'info']) {
+  const bg = tok(b, k + '-tint');
+  for (const fg of [tok(b, k + '-text'), tok(b, 'text')]) { const r = contrast(bg, fg); assert.ok(r >= 4.5, `attend ${k} ${theme}: ${fg} on ${bg} = ${r.toFixed(2)}`); a++; }
+}
+console.log(`tokens selftest OK (${n} tổ colour × theme pairs, ${a} Điểm danh pairs ≥ 4.5:1)`);

@@ -1,5 +1,5 @@
 // Firebase adapter: Firestore (persistentLocalCache, multi-tab) + anonymous Auth. Same primitives as adapter.local.js:
-// init, watch, get, list, entriesBetween, set, batch, remove, stats, uid, remember, signOut. Domain logic (invites, closeCycle, ...) lives in store.js.
+// init, watch, watchDoc, get, list, entriesBetween, attendBetween, set, patch, batch, remove, stats, uid, remember, signOut. Domain logic (invites, closeCycle, ...) lives in store.js.
 // SDK is loaded by dynamic import() ONLY when BACKEND==='firebase'. Pinned exact version below.
 import { FIREBASE_CONFIG } from '../config.js';
 import { CATEGORIES, TITLES } from './seed.js';
@@ -148,6 +148,33 @@ export function batch(ops, { track = false } = {}) {
   const b = F.writeBatch(db);
   for (const { col, id, data, ...o } of ops) { const d = prep(col, data, o); o.merge ? b.set(ref(col, id), d, { merge: true }) : b.set(ref(col, id), d); }
   return ack(b.commit(), track);
+}
+// One doc, live: cb(doc|null). opts.onDenied on permission-denied (e.g. rules not published yet); other errors retry after 4 s.
+export function watchDoc(col, id, cb, opts = {}) {
+  let un = null, dead = false;
+  const start = () => { un = F.onSnapshot(ref(col, id), s => { if (!s.metadata.fromCache) docsIn++; cb(s.exists() ? docOf(s) : null); }, e => {
+    un = null; console.warn('aaba watchDoc', col, e.code || e);
+    if (e.code === 'permission-denied') opts.onDenied?.(); else if (!dead) setTimeout(() => { if (!dead && !un) start(); }, 4000);
+  }); };
+  start();
+  return () => { dead = true; un?.(); un = null; };
+}
+// patch(col, id, fields, {del, ts}): merge-safe write that touches ONLY the listed paths (setDoc + mergeFields), so two writers editing
+// different nested keys (marks.<a> / marks.<b>) never overwrite each other, and a replaced nested map loses its old subkeys.
+// Keys may be dotted paths; del = paths to delete; ts = paths set to serverTimestamp. Creates the doc when missing.
+export function patch(col, id, fields, { del = [], ts = [] } = {}) {
+  const data = {}, paths = [];
+  const put = (path, v) => { const k = path.split('.'), last = k.pop(); let o = data; for (const x of k) o = o[x] ||= {}; o[last] = v; paths.push(new F.FieldPath(...path.split('.'))); };
+  for (const [k, v] of Object.entries(fields)) put(k, v);
+  for (const k of del) put(k, F.deleteField());
+  for (const k of ts) put(k, F.serverTimestamp());
+  return ack(F.setDoc(ref(col, id), data, { mergeFields: paths }));
+}
+// Điểm danh docs with date in [a, b] (ISO, inclusive), one-time; single-field range, no index.
+export async function attendBetween(a, b) {
+  const s = await W(F.getDocs(F.query(F.collection(db, 'attendance'), F.where('date', '>=', a), F.where('date', '<=', b))));
+  docsIn += s.size;
+  return s.docs.map(docOf);
 }
 export function remove(col, id) { return ack(F.deleteDoc(ref(col, id))); }
 // Where is this doc? 'pending' (queued locally), 'server' (exists there), 'missing' (rejected/never sent) or 'unknown' (offline).

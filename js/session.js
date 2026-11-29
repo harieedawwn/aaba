@@ -42,6 +42,7 @@ export function can(action, ctx = {}) {
     case 'approve': return staff && (!ctx.entry || ctx.entry.by !== S.uid);
     case 'edit': case 'close': return r === 'admin' || r === 'dev';
     case 'manage': return staff;
+    case 'attend': return staff; // Điểm danh: Giáo viên, Ban cán sự, Quản trị
     case 'backdate': return r === 'admin' || r === 'dev';
     case 'purge': return staff && ctx.entry?.status === 'void';
     case 'createInvite':

@@ -1,5 +1,5 @@
 // Seed rules (SPEC §12), default titles/categories and demo data (SPEC §13).
-import { weekStart, WEEK, isoDate } from '../weeks.js';
+import { weekStart, WEEK, isoDate, dowOf, noonOf } from '../weeks.js';
 const DAY = 864e5, HOUR = 36e5;
 
 export const CATEGORIES = [
@@ -107,7 +107,7 @@ export function buildDemo(now = Date.now()) {
   return {
     v: 2,
     config: { className: '11A3', school: 'THPT Trần Quốc Toản', cycleWeeks: 4, openView: true, baseScore: 100, currentCycleId: 'c2', categories: CATEGORIES, titles: TITLES },
-    groups, students, rules, entries,
+    groups, students, rules, entries, attendance: demoAttendance(now),
     cycles: {
       c1: { n: 1, start: start - 28 * DAY, end: start, closed: true, summary: sum },
       c2: { n: 2, start, end: null, closed: false, summary: [] },
@@ -121,4 +121,19 @@ export function buildDemo(now = Date.now()) {
       GVCNDEMOCODE000000A1: { role: 'teacher', label: 'Giáo viên chủ nhiệm', studentId: null, groupId: null, titleId: null, active: true, createdBy: 'u_admin', at: now },
     },
   };
+}
+// Điểm danh demo: a few marks on the last class days (today left "chưa điểm danh"). Local backend only.
+export function demoAttendance(now = Date.now()) {
+  const out = {}, M = [
+    { s_2_3: { s: 'P', n: 'Ốm', b: 'Giáo viên' }, s_4_2: { s: 'T', n: '5 phút', b: 'Giáo viên' } },
+    {},
+    { s_1_4: { s: 'K', b: 'Ban cán sự' }, s_3_2: { s: 'T', n: '15 phút', b: 'Ban cán sự' } },
+    { s_3_2: { s: 'P', n: 'Việc gia đình', b: 'Giáo viên' } },
+  ];
+  let t = now - DAY, i = 0;
+  while (i < M.length) {
+    if (dowOf(t) !== 0) { const id = isoDate(t); out[id] = { date: id, marks: M[i], by: i % 2 ? 'u_admin' : 'u_teacher', byName: i % 2 ? 'Ban cán sự' : 'Giáo viên', at: noonOf(id) - 5 * HOUR + i * 6e4 }; i++; }
+    t -= DAY;
+  }
+  return out;
 }

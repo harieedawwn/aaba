@@ -13,6 +13,7 @@ import { getSession, can, role, setPreview, ROLE_LABEL } from '../session.js';
 import { appearanceCard } from '../ui/appearance-ui.js';
 import { APP_VERSION } from '../config.js';
 import { act } from '../ui/act.js';
+import { meCard } from '../attend/card.js';
 
 // Điểm của tôi spans several weeks: a small divider per week ("Tuần này" / "Tuần trước" / dates) with that week's net.
 function byWeek(list, cur, row) {
@@ -49,7 +50,8 @@ export default function me() {
     pending: cb => (can('approve') ? store.pendingEntries(cb) : (queueMicrotask(() => cb([])), () => {})),
   };
   // Built once per visit and re-inserted on every snapshot: keeps typed search text / slider drags and doesn't stack listeners.
-  let apCard = null, np = null, npOf = null;
+  let apCard = null, np = null, npOf = null, att = null, attOf = null;
+  const attCard = st => (st ? (attOf === st.id ? att : (attOf = st.id, att = meCard(st))) : null);
   const ap = () => apCard || (apCard = appearanceCard());
   const picker = (gs, ss) => (np && npOf[0] === gs && npOf[1] === ss ? np : (npOf = [gs, ss], np = namePicker(gs, ss)));
   const stop = live(body, ['config', 'groups', 'students', 'entries', 'pending'], S => {
@@ -73,6 +75,7 @@ export default function me() {
           h('div', null, h('h2', null, s.name || 'Khách'),
             h('div', { class: 'muted prof-sub' }, h('span', null, [ROLE_LABEL[r], tn].filter(Boolean).join(' · ')), groupTag(g)))),
         pts !== null && h('div', { class: 'kv' }, h('span', { class: 'muted' }, 'Điểm tuần này'), h('span', { class: 'me-big' }, fmtPts(pts)))),
+      mineAbout ? attCard(me0) : null,
       h('section', { class: 'card' }, h('div', { class: 'sec-h' }, h('h2', null, mineAbout ? 'Điểm của tôi' : 'Điểm tôi đã ghi tuần này')),
         mine.length ? byWeek(mine, ws, e => entryRow(e, { group: gm.get(e.groupId), student: sm.get(e.studentId), isNew: mineAbout && e.by !== s.uid && e.at > seenAtOpen, onOpen: x => entrySheet(x, { group: gm.get(x.groupId), student: sm.get(x.studentId) }) }))
           : emptyState({ icon: 'clock', title: 'Chưa có điểm nào', text: 'Điểm sẽ hiện ở đây khi có.' })),
