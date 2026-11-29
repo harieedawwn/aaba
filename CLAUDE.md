@@ -1,29 +1,31 @@
 # aaba — notes for Claude
-Class tổ-points PWA (lớp 11A3). Vanilla ES modules, no build step, no npm deps, Firebase (Firestore + anon auth), GitHub Pages. All UI copy Vietnamese (terms: PROGRESS.md "Terms").
-Start by skimming PROGRESS.md top (latest DONE block) + "Terms" + "Week model". Do not explore the whole repo; grep -n + Read with offset/limit.
+Class tổ-points PWA (lớp 11A3). Vanilla ES modules, no build step, no npm deps, Firebase (Firestore + anon auth), GitHub Pages (`main`, repo root). All UI copy Vietnamese; terms in docs/DESIGN.md.
+**The app is live with real class data.** Never rename/remove Firestore fields, collections or doc ids; never write on load; additive changes only. What looks odd is usually deliberate: check docs/history.md before "fixing" it.
 
-## File map
-- Shell/nav: js/app.js (NAV array, phone bar 3·(+)·3), js/router.js (routes, guards), index.html (CSS order), sw.js (`CACHE`, bump on every release).
-- Data: js/data/store.js (only data API for views: addEntry/addEntries/editEntry/voidEntry/approveEntry…), js/data/weekstore.js (week queries, outbox: one item = one batch), adapter.firebase.js / adapter.local.js (same API), seed.js. js/config.js `BACKEND` ('firebase' live; 'local' = demo data, `?role=admin|teacher|recorder|student|guest`).
-- Permissions: js/session.js `can()` ('record','approve','void','backdate','purge','manage','edit',…), `role()`.
-- UI kit: js/ui/dom.js `h()`/`put()`, components.js (entryRow, entrySheet, groupTag, live(), pageHeader, emptyState), sheet.js (openSheet: pinned head, scrolling .sheet-body), act.js (`act(fn,{btn,ok})`, errMsg, saved), toast.js, form.js (confirmSheet, formSheet), draft.js (hand-over to Ghi điểm).
-- Views: js/views/{home,feed(Nhật ký),group,add(+add-date,add-done),me(+me-parts),review,rules}.js, tongket/, notes in js/notes/, chieu/ (slideshow), admin/, dev/.
-- CSS: tokens.css (colours, tổ --gc/--gt/--go/--tb/--tf), base, layout (nav/rail), components, phone.css (<600px density), weeks, appearance.css (accent + Liquid Glass off/lite/full, loaded last), notes.css (lazy).
+## Where things are
+- Work queue: docs/phases/P*.md (one file per phase: Status/Needs/Touches/Model + Do + Done when + Log). Bugs/wishes: docs/INBOX.md.
+- Specs: docs/spec/*.md (attendance.md = Điểm danh). Design + Terms: docs/DESIGN.md. Old log: docs/history.md (read only the section you need). Firebase setup: docs/SETUP.md.
+- Shell/nav: js/app.js (NAV array, phone bar), js/router.js (ROUTES, guards), index.html (CSS order), sw.js (`CACHE`).
+- Data: js/data/store.js = the only data API for views (entries: addEntry/addEntries/editEntry/voidEntry/approveEntry…); weekstore.js (week queries, outbox: one item = one batch); adapter.firebase.js / adapter.local.js (same API); seed.js (demo). js/config.js `BACKEND` ('firebase' live; 'local' = demo, `?role=admin|teacher|recorder|student|guest`).
+- Permissions: js/session.js `can()` / `role()`. Roles: student Học sinh · recorder Tổ trưởng · teacher Giáo viên · admin Ban cán sự · dev Quản trị · guest Khách.
+- UI kit: js/ui/dom.js `h()`/`put()`, components.js (entryRow, entrySheet, groupTag, live(), pageHeader, emptyState), sheet.js (openSheet), act.js (`act(fn,{btn,ok})`, errMsg, saved), toast.js, form.js (confirmSheet, formSheet), draft.js.
+- Views: js/views/{home,feed(Nhật ký),group,add*,me*,review,rules,join,chao}.js · tongket/ · chieu/ (Trình chiếu slideshow) · admin/ (Quản lý) · dev/ (Công cụ dev).
+- CSS: tokens.css (colours; tổ --gc/--gt/--go/--tb/--tf) → base → layout → components → admin → weeks → phone (<600px) → motion → chieu* → appearance (accent + Liquid Glass, loaded last).
 - Week math: js/weeks.js (pure, VN = fixed UTC+7).
 
-## Conventions
-- Files ≲200 lines; split rather than grow (store.js is already over: don't add more there).
-- Build DOM with h()/put(); async buttons via act(); feedback via toast(); never write Firestore from views directly.
-- No new dependencies, Firestore fields or collections. Every UI change must work in light + dark and glass off/lite/full; phone (<600 bar) + rail (≥600) + sidebar (≥1024).
-- Touch targets ≥40px; inputs 16px on phones; chrome is user-select:none (base.css).
-
 ## Week model
-Tuần = Thứ Bảy 00:00 → hết Thứ Sáu (giờ VN); key = ISO date of the Saturday; month = month of the Friday; scores restart each week. Back-dated (admin/dev) entries use noonOf(day) = 12:00 VN, max 199 days.
+Tuần = Thứ Bảy 00:00 → hết Thứ Sáu (giờ VN); key = ISO date of the Saturday; month = month of the Friday; scores restart each week from baseOf(config). Back-dated (admin/dev) entries use noonOf(day) = 12:00 VN, max 199 days.
 
-## Firestore rules policy
-Avoid touching firestore.rules. If a change is truly unavoidable, the final report must START with "⚠️ FIRESTORE RULES CHANGED – republish in Firebase console" and show the diff.
+## Conventions
+- Files ≲200 lines, one purpose each; split rather than grow. Pure logic in its own file + `*.selftest.mjs`.
+- DOM via h()/put(); async buttons via act(); feedback via toast(); views never touch Firestore directly (go through store / a *store.js).
+- Every UI change works in light + dark, glass off/lite/full, phone (<600 bar) + rail (≥600) + sidebar (≥1024), 360px wide without horizontal scroll, long Vietnamese names.
+- Touch targets ≥40px; inputs 16px on phones; chrome is user-select:none. Animate transform/opacity only; respect reduced motion.
+
+## Firestore rules
+firestore.rules is published by hand in the Firebase console. If a phase changes it, the report must START with "⚠️ FIRESTORE RULES CHANGED – republish in Firebase console" and show the diff. Pending publish: the `attendance` block (added 0.5).
 
 ## Checks + deploy
-- `for f in <changed js>; do node --check $f; done` and every `*.selftest.mjs` (notes, tokens, js/weeks, js/scoring, js/views/chieu/*).
-- Browser check: copy the repo to a scratch dir, set BACKEND='local' there, `python3 -m http.server`, Playwright (preinstalled Chromium).
-- Deploy: GitHub Pages serves `main` (root). Bump sw.js CACHE + js/config.js APP_VERSION, update PROGRESS.md, push to main. Installed PWAs update after close + reopen.
+- `node tests/run.mjs` (node --check on all js + every *.selftest.mjs). Until P01 lands: node --check + each selftest by hand.
+- Browser: `git archive HEAD | tar -x -C /tmp/aw`, set BACKEND='local' there, `python3 -m http.server`, Playwright (preinstalled Chromium). Widths 360, 390, 820, 1366, 1920; light+dark.
+- Release: bump sw.js CACHE + js/config.js APP_VERSION, log in the phase file, push to main. Installed PWAs update after close + reopen.

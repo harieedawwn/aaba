@@ -67,7 +67,7 @@ async function storageOk() {
 }
 
 export async function init() {
-  if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.projectId) throw new Error('Chưa điền FIREBASE_CONFIG trong js/config.js (xem SETUP.md).');
+  if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.projectId) throw new Error('Chưa điền FIREBASE_CONFIG trong js/config.js (xem docs/SETUP.md).');
   const [AP, au, fs, persist] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js'), storageOk()]);
   AU = au; F = fs;
   const app = AP.initializeApp(FIREBASE_CONFIG);
