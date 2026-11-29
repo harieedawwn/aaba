@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-11-29 17:42 UTC
 Needs: P01
 Touches: js/views/chieu/**, css/chieu*.css
 Model: Opus 5.5 · medium — layout/taste on a big screen; must stay readable from the back of a classroom.
