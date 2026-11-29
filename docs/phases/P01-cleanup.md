@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 17:37 UTC
 Needs: -
 Touches: js/notes/**, js/data/**, js/app.js, js/router.js, js/session.js, js/views/home.js, js/views/dev/**, index.html, sw.js, css/**, tests/**, *.selftest.mjs
 Model: Sonnet 5.5 · medium — mechanical removal + file moves; tests and grep catch mistakes, no taste decisions.
