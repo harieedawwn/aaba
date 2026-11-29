@@ -1,4 +1,4 @@
-Status: CLAIMED 17:37 UTC
+Status: DONE
 Needs: -
 Touches: js/notes/**, js/data/**, js/app.js, js/router.js, js/session.js, js/views/home.js, js/views/dev/**, index.html, sw.js, css/**, tests/**, *.selftest.mjs
 Model: Sonnet 5.5 · medium — mechanical removal + file moves; tests and grep catch mistakes, no taste decisions.
@@ -16,3 +16,8 @@ Read: CLAUDE.md only.
 - [ ] Local demo: every page opens with no console errors at 360 and 1366 (admin + student + guest); Trình chiếu unchanged visually (compare 2 screenshots before/after).
 - [ ] firestore.rules unchanged by this phase.
 ## Log
+- 0.5.0: Notes removed (js/notes, notes.css, notestore, NAV/route/can, adapters, seed, sw). Firestore data + rules untouched; dev export never had notes, so unchanged.
+- tests/run.mjs added (node --check all + all selftests); tokens.selftest moved to tests/, `contrast` inlined there (appearance.js needs the DOM).
+- store.js split: entry writes → data/entrystore.js (bind(A) like weekstore); store.js re-exports, 176 lines. chieu.css..chieu4.css concatenated into chieu.css (same cascade, no selectors deleted).
+- Phone bar now 6 cells for guests/students (was 7 with Notes); phone.css had no fixed column count, checked at 360 — no hscroll. P02 re-adds Điểm danh.
+- Gotcha: copying the tree for browser tests via `git ls-files` misses new untracked files.

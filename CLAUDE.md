@@ -26,6 +26,6 @@ Tuần = Thứ Bảy 00:00 → hết Thứ Sáu (giờ VN); key = ISO date of th
 firestore.rules is published by hand in the Firebase console. If a phase changes it, the report must START with "⚠️ FIRESTORE RULES CHANGED – republish in Firebase console" and show the diff. Pending publish: the `attendance` block (added 0.5).
 
 ## Checks + deploy
-- `node tests/run.mjs` (node --check on all js + every *.selftest.mjs). Until P01 lands: node --check + each selftest by hand.
+- `node tests/run.mjs` (node --check on all js + every *.selftest.mjs; tokens selftest lives in tests/).
 - Browser: `git archive HEAD | tar -x -C /tmp/aw`, set BACKEND='local' there, `python3 -m http.server`, Playwright (preinstalled Chromium). Widths 360, 390, 820, 1366, 1920; light+dark.
 - Release: bump sw.js CACHE + js/config.js APP_VERSION, log in the phase file, push to main. Installed PWAs update after close + reopen.

@@ -18,7 +18,7 @@
 .home-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-6)}
 .hdr .logo{font-size:var(--fs-22)}
 @media (max-width:599px){html.kb .nav{display:none}}
-/* Phone bar (0.4.0): 7 equal cells = Xếp hạng · Tổng kết · Nhật ký · (+) · Notes · Thể lệ · Tôi; ~10% slimmer; labels never truncate */
+/* Phone bar (0.4.0): cells = Xếp hạng · Tổng kết · Nhật ký · (+) · Thể lệ · Tôi; ~10% slimmer; labels never truncate */
 @media (max-width:599px){
   .nav-item{min-height:54px;gap:6px;padding:0 1px;font-size:11px;letter-spacing:-.01em}
   .nav-item .ico svg{width:22px;height:22px}
