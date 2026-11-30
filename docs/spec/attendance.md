@@ -7,7 +7,7 @@ Goal: Ban cán sự/Giáo viên take roll in under 20 seconds on a phone. Defaul
 - Student missing from `marks` = có mặt. Doc exists = "đã điểm danh" (an empty `marks` = lớp đủ). No doc = "chưa điểm danh".
 - Writes are per student and merge-safe: `update(ref, { ['marks.'+sid]: mark | deleteField(), by, byName, at })`; create the doc with `set(..., {merge:true})` when missing. Two markers editing different students never overwrite each other. Rules re-validate the whole doc (≤80 marks).
 - Reads: live listener on ONE doc (the open day); ranges = one-time query `where('date','>=',a), where('date','<=',b)` (single field, no index). Memory cache per range, invalidated by local writes.
-- Permission: `can('attend')` = teacher | admin | dev. Everyone else (incl. guests with openView) = read-only. Days editable: today and the previous 30 days (dev: any past day). Never future days.
+- Permission: `can('attend')` = teacher | admin | dev. Everyone else (incl. guests with openView) = read-only. Days editable: today and the previous 199 days (dev: any past day; changed 0.6.5 at user request). Never future days.
 - If reads/writes fail with permission-denied (rules not published yet): page shows a calm notice; for dev: "Cần publish lại firestore.rules (khối attendance)".
 
 ## Screens

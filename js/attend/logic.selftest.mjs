@@ -13,7 +13,8 @@ assert.equal(L.shortDay('2026-11-30'), 'T2 30/11');
 assert.equal(L.longDay('2026-11-30'), 'Thứ Hai 30/11/2026');
 assert.ok(L.editable('2026-11-30', '2026-11-30'));
 assert.ok(L.editable('2026-10-31', '2026-11-30'));                    // 30 days back
-assert.ok(!L.editable('2026-10-30', '2026-11-30'));
+assert.ok(L.editable('2026-05-15', '2026-11-30'));                    // 199 days back
+assert.ok(!L.editable('2026-05-14', '2026-11-30'));
 assert.ok(L.editable('2026-01-01', '2026-11-30', true));              // dev: any past day
 assert.ok(!L.editable('2026-12-01', '2026-11-30', true));             // never future
 assert.ok(L.validIso('2026-02-28') && !L.validIso('2026-02-30') && !L.validIso('x'));
@@ -55,6 +56,8 @@ assert.equal(gs.get('g1').present, gs.get('g1').total - 2);
 assert.equal(L.filterStudents(ros, doc, { onlyMarked: true }).length, 3);
 assert.deepEqual(L.filterStudents(ros, doc, { status: ['K'] }).map(x => x.id), ['b']);
 assert.equal(L.filterStudents(ros, doc, { q: 'tran' }).length, 1);
+assert.equal(L.filterStudents(ros, doc, { onlyMarked: true, q: 'tran' }).length, 1); // search ignores 'only marked'
+assert.equal(L.filterStudents(ros, doc, { onlyMarked: true, keep: new Set(ros.map(x => x.id)) }).length, ros.length); // touched stay visible
 assert.equal(L.dayState(null, ['a']), 'none');
 assert.equal(L.dayState({ marks: {} }, ['a']), 'full');
 assert.equal(L.dayState(doc, ['a']), 'gap');

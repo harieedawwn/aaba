@@ -7,7 +7,7 @@ export const LABEL = { P: 'Có phép', K: 'Không phép', T: 'Đi trễ' };
 export const SHORT = { P: 'Có phép', K: 'Không phép', T: 'Trễ' };
 export const LONG = { P: 'Vắng có phép', K: 'Vắng không phép', T: 'Đi trễ' };
 export const REASONS = { P: ['Ốm', 'Việc gia đình', 'Đi thi/thi đấu'], K: [], T: ['5 phút', '15 phút', 'Cả tiết 1'] };
-export const NOTE_MAX = 120, EDIT_DAYS = 30;
+export const NOTE_MAX = 120, EDIT_DAYS = 199; // ~ a school year back, same window as back-dated points
 const WD = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const WDS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
@@ -24,7 +24,7 @@ export function stepDay(iso, dir) { let d = addDays(iso, dir); if (!isClassDay(d
 export const classDayOn = iso => (isClassDay(iso) ? iso : addDays(iso, -1));
 export function classDays(a, b) { const out = []; for (let d = a; d <= b; d = addDays(d, 1)) if (isClassDay(d)) out.push(d); return out; }
 export const daysBetween = (a, b) => Math.round((ms(b) - ms(a)) / DAY);
-// Markers may edit today and the previous 30 days (dev: any past day); never future days.
+// Markers may edit today and the previous EDIT_DAYS days (dev: any past day); never future days.
 export function editable(iso, now = today(), dev = false) { const back = daysBetween(iso, now); return back >= 0 && (dev || back <= EDIT_DAYS); }
 const dmy = iso => { const [y, m, d] = iso.split('-').map(Number); return [d, m, y]; };
 export const shortDay = iso => { const [d, m] = dmy(iso); return `${WDS[dow(iso)]} ${d}/${m}`; };
@@ -75,10 +75,15 @@ export function groupSummary(students, doc) {
   }
   return by;
 }
-// visible tiles: status filter set (empty = all), onlyMarked, search text
-export function filterStudents(students, doc, { status = [], onlyMarked = false, q = '' } = {}) {
+// visible tiles: status filter set (empty = all), onlyMarked, search text.
+// `keep` = ids touched in this view: they stay visible while filtered so a mark can be changed back.
+// A search looks through the whole class (so a marker can find and mark someone while 'Chỉ hiện vắng/trễ' is on).
+export function filterStudents(students, doc, { status = [], onlyMarked = false, q = '', keep = null } = {}) {
+  const qq = String(q || '').trim();
   return students.filter(s => {
     const m = markOf(doc?.marks, s.id);
+    if (keep?.has(s.id)) return matches(s.name, q);
+    if (qq) return matches(s.name, q);
     if (status.length && !(m && status.includes(m.s))) return false;
     if (onlyMarked && !m) return false;
     return matches(s.name, q);
