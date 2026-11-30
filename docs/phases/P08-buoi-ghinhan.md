@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-11-30T11:39Z
 Needs: -
 Touches: js/attend/**, js/data/attendstore.js, js/data/adapter.*.js, js/data/seed.js, js/views/admin/settings.js, js/views/dev/**, js/views/home.js, js/views/me*.js, js/ui/icons.js, js/ui/toast.js, css/attend.css, css/tokens.css, css/components.css, tests/**, sw.js, js/config.js
 Model: Sonnet 5.5 · high — exact spec, but it touches live attendance data and real points entries; edge cases (12:00 switch, old docs, undo with entries) must be right.
