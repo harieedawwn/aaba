@@ -23,7 +23,7 @@ Tuần = Thứ Bảy 00:00 → hết Thứ Sáu (giờ VN); key = ISO date of th
 - Touch targets ≥40px; inputs 16px on phones; chrome is user-select:none. Animate transform/opacity only; respect reduced motion.
 
 ## Firestore rules
-firestore.rules is published by hand in the Firebase console. If a phase changes it, the report must START with "⚠️ FIRESTORE RULES CHANGED – republish in Firebase console" and show the diff. Pending publish: the `attendance` block (added 0.5).
+firestore.rules is published by hand in the Firebase console. If a phase changes it, the report must START with "⚠️ FIRESTORE RULES CHANGED – republish in Firebase console" and show the diff. Pending publish: the `attendance` block (updated 0.7: buổi chiều ids `YYYY-MM-DD-c`).
 
 ## Checks + deploy
 - `node tests/run.mjs` (node --check on all js + every *.selftest.mjs; tokens selftest lives in tests/).

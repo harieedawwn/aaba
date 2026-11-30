@@ -60,3 +60,23 @@ Range chips: `Tuần này` (week model) · `Tháng này` · `Tháng trước` ·
 
 ## Files (suggested)
 js/data/attendstore.js (API: attendWatch(date,cb), attendRange(a,b), attendSet(date,sid,mark|null), attendDone(date)) · js/attend/{logic.js (pure: summary, filters, report text, stats, class days) + logic.selftest.mjs, index.js (route+tabs), day.js, grid.js, quick.js (sheet), stats.js} · css/attend.css (lazy, like notes.css was) · adapters: `patch(col,id,fields,{del:[paths]})`, `watchDoc(col,id,cb)`, `attendBetween(a,b)`; local adapter + seed demo (a few marks on recent days).
+
+## Buổi sáng / buổi chiều (0.7, P08)
+**Data (rules already updated in repo — must be republished):** buổi sáng = existing doc id `YYYY-MM-DD`, no `ses` field (every doc written before 0.7 is sáng, untouched). Buổi chiều = doc id `YYYY-MM-DD-c`, fields `date: 'YYYY-MM-DD'` + `ses: 'c'`. `attendRange(a,b)` (query on `date`) returns both buổi; split by `ses`. Never rewrite old docs.
+- Auto buổi: VN time < 12:00 → Sáng, ≥ 12:00 → Chiều (weeks.js VN offset, not the device timezone). On the open page, if the clock crosses 12:00 while viewing today, switch to Chiều only when the user has not picked a buổi manually and no sheet is open; show toast "Đã sang buổi chiều".
+- Past days open on Sáng. Route `#/diemdanh/:date[/c]` (deep-linkable; `/c` = chiều).
+- Dev setting `config/main.attendSes`: `'sc'` (default, both) | `'s'` (only sáng: hide the switch, home shows sáng). Merge write, only when changed.
+
+**Look — must be recognisable at a glance, without reading:**
+- Big segmented switch at the top of the Hôm nay tab: `☀ Sáng | 🌇 Chiều` (inline SVG icons sun / sunset, not emoji), the active side filled with its buổi colour.
+- Buổi colours (add to tokens.css, light + dark, AA contrast in tokens selftest): Sáng = warm amber/sunrise (e.g. light `--ses-s:#B76A00` on `--ses-s-tint:#FFF4E0`; dark `#F2B24C` on `#2E2410`), Chiều = indigo/dusk (light `--ses-c:#4F46C8` on `#ECEBFF`; dark `#A5A0FF` on `#1E1C3A`). Must not clash with status colours (P amber-ish → keep P on --warn but make Sáng clearly more orange/sunny; verify side by side).
+- The summary card gets a 4px top band + soft tint in the buổi colour, and its title reads `Buổi sáng · T2 30/11` / `Buổi chiều · T2 30/11`. Date strip pills show two dots (sáng · chiều).
+- Home card, Tôi card, report text, export and stats always name the buổi: report first line `Điểm danh lớp 11A3 · Buổi chiều · Thứ Hai 30/11/2026`. Home card shows the current buổi, plus a small line for the other buổi if it has been taken (`Sáng: đủ 42/42`).
+- Thống kê: counts are per buổi (`buổi vắng`); filter chips `Cả ngày | Sáng | Chiều` (default Cả ngày). Student sheet lists `T2 30/11 · Chiều · Không phép`.
+
+## Ghi nhận vào tuần (0.7, P08) — replaces the old "Trừ điểm luôn" checkbox
+- Mapping status → rule moves from Quản lý → Cài đặt to **Công cụ dev** (dev only): section `Điểm danh → ghi nhận vào tuần`: for each of Có phép / Không phép / Đi trễ pick a rule from Thể lệ (showing its points) or `Không trừ`. Same field `config/main.attendRules` (no data change). Remove the section from admin settings.
+- Quick sheet: after a status is chosen (selected button stays highlighted), show a real switch (role="switch", ≥44px) labelled **`Ghi nhận vào tuần`** with the effect under it (`−10 · Đi trễ` / `Chưa cài luật — nhờ dev cài` greyed). Default ON. Hidden for Có mặt. The sheet no longer closes on the first tap: tap status → (optional reason/switch) → `Lưu` button; a second tap on the same status also saves (fast path keeps the one-tap feel). Ban cán sự (admin) and teachers can use the switch; past days follow the existing back-date rule.
+- Brush mode: the bar shows the same switch for the selected brush status (default ON), applied to each tap.
+- Entry note: `Điểm danh sáng T2 30/11` / `Điểm danh chiều T2 30/11`. One entry per (day, buổi, student, status) via `marks[sid].e` — sáng and chiều are separate docs so no double-count logic is needed beyond that.
+- Toasts: one toast per student change — replace the previous toast for the same student instead of stacking (the screenshot showed "Có phép" and "có mặt" toasts stacked over the summary on desktop); on ≥1024 place toasts bottom-centre, never over the summary card.
