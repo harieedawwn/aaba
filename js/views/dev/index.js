@@ -8,6 +8,7 @@ import { daysSinceBackup, runBackup } from '../../backup.js';
 
 const SECTIONS = [
   ['setup', 'Thiết lập lớp từ đầu', 'plus', () => import('./setup.js')],
+  ['attend', 'Điểm danh: ghi nhận vào tuần', 'attend', () => import('./attend.js')],
   ['export', 'Xuất / nhập cấu hình', 'download', () => import('./export.js')],
   ['tools', 'Công cụ & chẩn đoán', 'settings', () => import('./tools.js')],
 ];

@@ -47,9 +47,9 @@ assert.deepEqual([s.total, s.present, s.P, s.K, s.T], [40, 37, 1, 1, 1]);
 assert.equal(L.summary(ros, { marks: {} }).present, 40);
 assert.equal(L.summary(ros, null).done, false);
 assert.equal(L.reportText({ className: '11A3', date: '2026-11-30', students: ros, doc }), [
-  'Điểm danh lớp 11A3 · Thứ Hai 30/11/2026', 'Sĩ số 40 · Có mặt 37',
+  'Điểm danh lớp 11A3 · Buổi sáng · Thứ Hai 30/11/2026', 'Sĩ số 40 · Có mặt 37',
   'Vắng có phép (1): Nguyễn Văn A (ốm)', 'Vắng không phép (1): Trần Thị B', 'Đi trễ (1): Lê Văn C (15 phút)'].join('\n'));
-assert.equal(L.reportText({ className: 'Lớp 11A3', date: '2026-11-30', students: ros, doc: null }), 'Điểm danh Lớp 11A3 · Thứ Hai 30/11/2026\nChưa điểm danh');
+assert.equal(L.reportText({ className: 'Lớp 11A3', date: '2026-11-30', students: ros, doc: null }), 'Điểm danh Lớp 11A3 · Buổi sáng · Thứ Hai 30/11/2026\nChưa điểm danh');
 assert.equal(L.reportText({ className: '11A3', date: '2026-11-30', students: ros, doc: { marks: {} } }).split('\n').length, 2);
 const gs = L.groupSummary(ros, doc);
 assert.equal(gs.get('g1').present, gs.get('g1').total - 2);
@@ -85,4 +85,9 @@ assert.equal(L.countLine(a), 'có phép 1 · không phép 0 · trễ 1');
 console.log('attend logic selftest OK');
 { const { attendRows } = await import('./export.js');
   const r = attendRows([{ id: 's1', name: 'Á', groupId: 'g' }], [{ id: 'g', name: 'Tổ 1' }], [{ date: '2026-11-02', marks: { s1: { s: 'K' } } }], '2026-11-02', '2026-11-03');
-  assert.deepEqual(r[1], ['Á', 'Tổ 1', 'K', '', 0, 1, 0]); }
+  assert.deepEqual(r[1], ['Á', 'Tổ 1', 'K', '', '', '', 0, 1, 0]);                      // one column per day × buổi (sáng, chiều)
+  assert.deepEqual(r[0].slice(2, 4), ['T2 2/11 · Sáng', 'T2 2/11 · Chiều']);
+  const r1 = attendRows([{ id: 's1', name: 'Á', groupId: 'g' }], [{ id: 'g', name: 'Tổ 1' }], [{ date: '2026-11-02', marks: { s1: { s: 'K' } } }], '2026-11-02', '2026-11-03', ['s']);
+  assert.deepEqual(r1[1], ['Á', 'Tổ 1', 'K', '', 0, 1, 0]);                              // sáng only: old layout
+  const r2 = attendRows([{ id: 's1', name: 'Á', groupId: 'g' }], [{ id: 'g', name: 'Tổ 1' }], [{ date: '2026-11-02', ses: 'c', marks: { s1: { s: 'T' } } }], '2026-11-02', '2026-11-02');
+  assert.deepEqual(r2[1], ['Á', 'Tổ 1', '', 'T', 0, 0, 1]); }

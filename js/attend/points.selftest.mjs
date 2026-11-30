@@ -17,12 +17,12 @@ function world({ admin = false, canVoid = true, failMark = 0 } = {}) {
     newId: () => 'e' + ++w.n, canVoid: () => canVoid, canBack: () => admin,
     addEntry: async e => { w.calls.push(['add', e.id, e.at ?? null]); w.entries.set(e.id, { ...e, status: 'ok' }); },
     voidEntry: async (id, why) => { w.calls.push(['void', id, why]); w.entries.get(id).status = 'void'; },
-    attendSet: async (d, sid, m) => { if (w.fail-- > 0) throw new Error('offline'); m ? w.marks.set(sid, m) : w.marks.delete(sid); },
+    attendSet: async (d, ses, sid, m) => { if (w.fail-- > 0) throw new Error('offline'); const k = ses === 'c' ? sid + '@c' : sid; w.sesSeen = ses; m ? w.marks.set(k, m) : w.marks.delete(k); },
   };
   w.live = () => [...w.entries.values()].filter(e => e.status === 'ok').map(e => e.id);
   w.set = async (next, o = {}) => {
-    const prev = w.marks.get('a') || null, student = { id: 'a', groupId: 'g1' }, date = o.date || '2026-11-30';
-    const r = await P.applyMark(w.deps, { date, now: '2026-11-30', student, prev, next, rule: next ? RM[next.s] : null, deduct: o.deduct, dead: o.dead });
+    const ses = o.ses || 's', prev = w.marks.get(ses === 'c' ? 'a@c' : 'a') || null, student = { id: 'a', groupId: 'g1' }, date = o.date || '2026-11-30';
+    const r = await P.applyMark(w.deps, { date, ses, now: '2026-11-30', student, prev, next, rule: next ? RM[next.s] : null, deduct: o.deduct, dead: o.dead });
     return r;
   };
   return w;
@@ -31,7 +31,7 @@ function world({ admin = false, canVoid = true, failMark = 0 } = {}) {
 // set T (mapped) -> exactly 1 entry, saved in marks.e; entry carries the right fields
 let w = world(); let r = await w.set({ s: 'T' });
 assert.deepEqual(w.live(), ['e1']); assert.equal(w.marks.get('a').e, 'e1');
-assert.deepEqual([w.entries.get('e1').ruleId, w.entries.get('e1').qty, w.entries.get('e1').note, w.entries.get('e1').groupId, w.entries.get('e1').studentId], ['rT', 1, 'Điểm danh T2 30/11', 'g1', 'a']);
+assert.deepEqual([w.entries.get('e1').ruleId, w.entries.get('e1').qty, w.entries.get('e1').note, w.entries.get('e1').groupId, w.entries.get('e1').studentId], ['rT', 1, 'Điểm danh sáng T2 30/11', 'g1', 'a']);
 assert.equal(w.entries.get('e1').at, undefined);                            // today: no back-dating
 // T -> T (same status): no-op for points; note edit keeps e
 await w.set({ s: 'T' }); await w.set({ s: 'T', n: '5 phút', e: 'IGNORED?' });
@@ -85,4 +85,19 @@ w.entries.set('e2', { ...w.entries.get('e2') }); assert.equal(w.live().length, 1
 // failed addEntry (e.g. rule switched off meanwhile): nothing written, error surfaces
 w = world(); w.deps.addEntry = async () => { throw new Error('Nội dung không tồn tại'); };
 await assert.rejects(() => w.set({ s: 'T' }), /Nội dung/); assert.equal(w.marks.size, 0);
+
+// buổi: sáng and chiều of the same day/student are separate marks with separate entries; notes name the buổi
+w = world(); await w.set({ s: 'T' }); await w.set({ s: 'T' }, { ses: 'c' });
+assert.equal(w.live().length, 2); assert.equal(w.marks.get('a').e, 'e1'); assert.equal(w.marks.get('a@c').e, 'e2');
+assert.equal(w.entries.get('e1').note, 'Điểm danh sáng T2 30/11'); assert.equal(w.entries.get('e2').note, 'Điểm danh chiều T2 30/11'); assert.equal(w.sesSeen, 'c');
+await w.set(null, { ses: 'c' });                                              // clearing chiều voids only the chiều entry
+assert.deepEqual(w.live(), ['e1']); assert.equal(w.marks.has('a@c'), false); assert.equal(w.marks.get('a').s, 'T');
+// switch OFF (Ghi nhận vào tuần) on chiều: mark only; unmapped status: mark only
+w = world(); await w.set({ s: 'K' }, { ses: 'c', deduct: false }); assert.equal(w.entries.size, 0); assert.equal(w.marks.get('a@c').s, 'K');
+await w.set({ s: 'P' }, { ses: 'c' }); assert.equal(w.entries.size, 0);
+// switch state: mapped rule -> effect text; unmapped -> greyed "nhờ dev cài"; past day w/o back-date -> greyed
+assert.deepEqual(P.switchState({ points: -10, name: 'Đi trễ' }, '2026-11-30', '2026-11-30', false), { disabled: false, text: '−10 · Đi trễ' });
+assert.deepEqual(P.switchState(null, '2026-11-30', '2026-11-30', false), { disabled: true, text: P.NO_RULE });
+assert.equal(P.switchState({ points: -10, name: 'x' }, '2026-11-20', '2026-11-30', false).disabled, true);
+assert.equal(P.switchState({ points: -10, name: 'x' }, '2026-11-20', '2026-11-30', true).disabled, false);
 console.log('attend points selftest OK');

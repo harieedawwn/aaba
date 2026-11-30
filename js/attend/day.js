@@ -10,13 +10,16 @@ import { can, role } from '../session.js';
 import { STATUSES, LABEL, SHORT, summary, reportText, editable, today, shortDay, EDIT_DAYS } from './logic.js';
 import { tileGrid, ICON } from './grid.js';
 import { openQuick } from './quick.js';
-import { applyMark, ruleMap, autoHint } from './points.js';
+import { applyMark, ruleMap, switchState } from './points.js';
+import { SES_LOW } from './ses.js';
+import { switchRow, sesTitle } from './sesui.js';
 
 const MODES = [['one', 'Từng bạn'], ['P', LABEL.P], ['K', LABEL.K], ['T', LABEL.T]];
 const TONE = { P: 'p', K: 'k', T: 't' };
-// dayView(ctx): ctx = {S (config, groups, roster), date} -> {el, setData(), setDate(iso), destroy()}
+// dayView(ctx): ctx = {S (config, groups, roster), date, ses} -> {el, setData(), setView(date, ses), destroy()}
 export function dayView(ctx) {
   const st = { doc: undefined, denied: false, opt: new Map(), known: new Map(), mode: 'one', status: [], q: '', onlyMarked: null, flash: null, keep: new Set() };
+  const swr = switchRow({ label: 'Ghi nhận vào tuần' });   // brush mode: applied to each tap (default ON)
   const marker = () => can('attend') && editable(ctx.date, today(), role() === 'dev');
   const sum = h('div', { class: 'att-sum' }), acts = h('div', { class: 'att-acts' }), note = h('div', { class: 'att-notebox' }), bar = h('div', { class: 'att-bar', hidden: true });
   const search = h('input', { class: 'input att-search', type: 'search', placeholder: 'Tìm tên…', 'aria-label': 'Tìm tên', autocomplete: 'off',
@@ -44,31 +47,32 @@ export function dayView(ctx) {
     if (!s || (!prev && !mark) || (prev && mark && prev.s === mark.s && (prev.n || '') === (mark.n || ''))) return;
     st.opt.set(id, mark); st.flash = id; st.keep.add(id); paint();
     let r;
-    try { r = await applyMark(deps, { date: ctx.date, now: today(), student: s, prev, next: mark, rule: mark ? rm()[mark.s] : null, deduct, dead }); }
+    try { r = await applyMark(deps, { date: ctx.date, ses: ctx.ses, now: today(), student: s, prev, next: mark, rule: mark ? rm()[mark.s] : null, deduct, dead }); }
     catch (e) { toast(errMsg(e)); st.opt.delete(id); paint(); return; }
     st.known.set(id, r.mark); st.opt.delete(id);
     if (st.doc !== undefined) paint();
     const extra = r.notes.length ? ' · ' + r.notes.join(' · ') : '';
-    if (undo) return toast(saved('Đã hoàn tác' + extra));
-    toast(saved(`${s.name}: ${mark ? LABEL[mark.s] + (mark.n ? ' · ' + mark.n : '') : 'có mặt'}${extra}`), { action: { label: 'Hoàn tác', onClick: () => apply(id, prev, { undo: true, dead: r.voided ? [r.voided] : [] }) } });
+    const tk = 'att:' + id;     // one toast per student: a new change replaces the previous one
+    if (undo) return toast(saved('Đã hoàn tác' + extra), { key: 'att:' + id });
+    toast(saved(`${s.name}: ${mark ? LABEL[mark.s] + (mark.n ? ' · ' + mark.n : '') : 'có mặt'}${extra}`), { action: { label: 'Hoàn tác', onClick: () => apply(id, prev, { undo: true, dead: r.voided ? [r.voided] : [] }) }, key: tk });
   }
   function tap(id) {
     if (st.mode === 'one') return long(id);
     const m = curMark(id);
-    apply(id, m?.s === st.mode ? null : { s: st.mode });
+    apply(id, m?.s === st.mode ? null : { s: st.mode }, { deduct: swr.on });
   }
   function long(id) {
     const s = who(id); if (!s) return;
-    openQuick({ student: s, group: ctx.S.groups.find(g => g.id === s.groupId), mark: curMark(id), date: ctx.date, doc: eff(), rules: rm(), canBack: can('backdate'), onPick: (m, o) => apply(id, m, o) });
+    openQuick({ student: s, group: ctx.S.groups.find(g => g.id === s.groupId), mark: curMark(id), date: ctx.date, ses: ctx.ses, doc: eff(), rules: rm(), canBack: can('backdate'), onPick: (m, o) => apply(id, m, o) });
   }
   async function classFull(btn) {
     btn.disabled = true;
-    try { await store.attendDone(ctx.date); } catch (e) { btn.disabled = false; return toast(errMsg(e)); }
+    try { await store.attendDone(ctx.date, ctx.ses); } catch (e) { btn.disabled = false; return toast(errMsg(e)); }
     const n = ctx.S.roster.length;
     // no Hoàn tác: undoing needs deleting the day's doc, which firestore.rules allow only for dev (see P02 log)
-    toast(saved(`Đã ghi: lớp đủ ${n}/${n}`));
+    toast(saved(`Đã ghi: lớp đủ ${n}/${n} · ${SES_LOW[ctx.ses]}`));
   }
-  const report = () => reportText({ className: ctx.S.config.className, date: ctx.date, students: ctx.S.roster, doc: eff() });
+  const report = () => reportText({ className: ctx.S.config.className, date: ctx.date, ses: ctx.ses, students: ctx.S.roster, doc: eff() });
 
   function paintSum() {
     const d = eff(), s = summary(ctx.S.roster, d), mk = marker();
@@ -79,18 +83,19 @@ export function dayView(ctx) {
       mk && !d && h('button', { class: 'btn btn-accent pressable', type: 'button', onclick: e => classFull(e.currentTarget) }, icon('check', 20), 'Lớp đủ'),
       h('button', { class: 'btn btn-ghost pressable', type: 'button', onclick: () => copyText(report(), 'Đã sao chép báo cáo') }, icon('copy', 20), 'Sao chép báo cáo'),
       navigator.share && h('button', { class: 'btn btn-ghost pressable', type: 'button', onclick: () => navigator.share({ text: report() }).catch(() => {}) }, 'Chia sẻ'));
-    put(sum, h('div', { class: 'att-big' }, h('b', null, `${s.present}/${s.total}`), ' có mặt'),
+    sum.className = 'att-sum is-' + ctx.ses;
+    put(sum, sesTitle(ctx.date, ctx.ses), h('div', { class: 'att-big' }, h('b', null, `${s.present}/${s.total}`), ' có mặt'),
       chips.length ? h('div', { class: 'fchips wrap att-chips' }, chips) : null,
       h('div', { class: 'att-status' + (d ? '' : ' warn') }, d ? ['Đã điểm danh', t && ' · ' + t, d.byName && ' · ' + d.byName] : 'Chưa điểm danh'));
   }
   function paintBar() {
     bar.hidden = !marker();
     if (bar.hidden) return;
-    const hint = st.mode !== 'one' && autoHint(rm()[st.mode], ctx.date, today(), can('backdate'));
+    if (st.mode !== 'one') swr.set(switchState(rm()[st.mode], ctx.date, today(), can('backdate')));
     put(bar, h('div', { class: 'seg att-seg', role: 'group', 'aria-label': 'Cách điểm danh' }, MODES.map(([k, l]) => h('button', { type: 'button', class: k === 'one' ? '' : 'is-' + TONE[k],
       'aria-pressed': String(st.mode === k), onclick: () => { st.mode = k; paintBar(); } }, l))),
     h('p', { class: 'att-hint muted' }, st.mode === 'one' ? 'Chạm một bạn để chọn trạng thái.' : `Chạm để đánh dấu “${LABEL[st.mode]}”, chạm lại để bỏ. Giữ lâu để mở chi tiết.`),
-    hint && h('p', { class: 'att-hint att-auto' }, hint));
+    st.mode !== 'one' && swr.el);
   }
   function paintGrid() {
     const mk = marker();
@@ -110,14 +115,15 @@ export function dayView(ctx) {
     put(note, can('attend') && !marker() ? h('p', { class: 'muted att-ro' }, `Chỉ sửa được trong ${EDIT_DAYS} ngày gần nhất (${shortDay(ctx.date)} chỉ xem).`)
       : past ? h('p', { class: 'att-past' }, icon('history', 18), `Đang sửa ngày đã qua: ${shortDay(ctx.date)}. Mọi thay đổi được lưu ngay.`) : null);
     el.classList.toggle('has-bar', marker());
+    el.classList.toggle('is-c', ctx.ses === 'c');
     paintSum(); paintBar(); paintGrid();
   }
   let stop = null;
   function watch() {
     stop?.(); st.doc = undefined; st.denied = false; st.opt.clear(); st.known.clear();
     put(sum, h('div', { class: 'card skeleton', 'aria-hidden': 'true' }));
-    stop = store.attendWatch(ctx.date, d => { st.doc = d; st.denied = false; paint(); }, { onDenied: () => { st.denied = true; paint(); } });
+    stop = store.attendWatch(ctx.date, ctx.ses, d => { st.doc = d; st.denied = false; paint(); }, { onDenied: () => { st.denied = true; paint(); } });
   }
   watch();
-  return { el, setData: paint, setDate: iso => { ctx.date = iso; st.status = []; st.keep.clear(); watch(); }, destroy: () => stop?.() };
+  return { el, setData: paint, setView: (date, ses) => { ctx.date = date; ctx.ses = ses; st.status = []; st.keep.clear(); watch(); }, destroy: () => stop?.() };
 }

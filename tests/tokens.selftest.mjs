@@ -27,4 +27,10 @@ for (const [theme, b] of [['light', block(':root')], ['dark', block(':root[data-
   const bg = tok(b, k + '-tint');
   for (const fg of [tok(b, k + '-text'), tok(b, 'text')]) { const r = contrast(bg, fg); assert.ok(r >= 4.5, `attend ${k} ${theme}: ${fg} on ${bg} = ${r.toFixed(2)}`); a++; }
 }
-console.log(`tokens selftest OK (${n} tổ colour × theme pairs, ${a} Điểm danh pairs ≥ 4.5:1)`);
+// Buổi sáng / chiều (P08): buổi colour as text on its tint, and the on-colour text on the filled switch side, light + dark
+let b = 0;
+for (const [theme, bl] of [['light', block(':root')], ['dark', block(':root[data-theme=dark]')]]) for (const k of ['s', 'c']) {
+  const pairs = [[tok(bl, `ses-${k}`), tok(bl, `ses-${k}-tint`), 'text on tint'], [tok(bl, `ses-${k}-on`), tok(bl, `ses-${k}`), 'on-colour on fill'], [tok(bl, 'text'), tok(bl, `ses-${k}-tint`), 'body on tint']];
+  for (const [fg, bg, what] of pairs) { const r = contrast(bg, fg); assert.ok(r >= 4.5, `ses-${k} ${theme} ${what}: ${fg} on ${bg} = ${r.toFixed(2)}`); b++; }
+}
+console.log(`tokens selftest OK (${n} tổ colour × theme pairs, ${a} Điểm danh pairs, ${b} buổi pairs ≥ 4.5:1)`);

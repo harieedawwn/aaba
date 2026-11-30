@@ -132,7 +132,11 @@ export function demoAttendance(now = Date.now()) {
   ];
   let t = now - DAY, i = 0;
   while (i < M.length) {
-    if (dowOf(t) !== 0) { const id = isoDate(t); out[id] = { date: id, marks: M[i], by: i % 2 ? 'u_admin' : 'u_teacher', byName: i % 2 ? 'Ban cán sự' : 'Giáo viên', at: noonOf(id) - 5 * HOUR + i * 6e4 }; i++; }
+    if (dowOf(t) !== 0) {
+      const id = isoDate(t); out[id] = { date: id, marks: M[i], by: i % 2 ? 'u_admin' : 'u_teacher', byName: i % 2 ? 'Ban cán sự' : 'Giáo viên', at: noonOf(id) - 5 * HOUR + i * 6e4 };   // sáng: no `ses` field
+      if (i === 0) out[id + '-c'] = { date: id, ses: 'c', marks: { s_1_2: { s: 'K', n: 'Về sớm', b: 'Giáo viên' } }, by: 'u_teacher', byName: 'Giáo viên', at: noonOf(id) + 3 * HOUR };   // chiều
+      i++;
+    }
     t -= DAY;
   }
   return out;

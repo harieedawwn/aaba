@@ -128,7 +128,7 @@ export default function home() {
       : !b ? `${a.group.name} đang dẫn đầu.`
       : a.total === b.total ? `${a.group.name} và ${b.group.name} đang bằng điểm.`
       : `${a.group.name} đang dẫn đầu, hơn ${b.group.name} ${fmtNum(a.total - b.total)} điểm.`;
-    att.update(S.groups, S.students);
+    att.update(S.groups, S.students, S.config);
     renderSide(ranked);
   }
   const subs = ['config', 'groups', 'students'].map(c => store.on(c, v => { S[c] = v; update(); }));

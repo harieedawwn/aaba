@@ -2,6 +2,7 @@
 // config/main.attendRules = {P,K,T: ruleId|null}; marks[sid].e = id of the auto entry. Spec: docs/spec/attendance.md#points-link-p03
 import { noonOf } from '../weeks.js';
 import { STATUSES, LABEL, shortDay, daysBetween } from './logic.js';
+import { SES_LOW } from './ses.js';
 
 export const UNDO_REASON = 'Sửa điểm danh';
 export const KEEP_NOTE = 'Điểm đã ghi vẫn giữ — thu hồi ở Nhật ký';
@@ -31,17 +32,17 @@ export function plan({ prev, next, date, now, rule, canVoid = true, canBack = fa
   return out;
 }
 
-// applyMark(deps, {date, now, student, prev, next, rule, deduct, dead}) -> {mark, voided, created, notes}
-// deps: {newId, addEntry, voidEntry, attendSet, canVoid, canBack}. Order: create entry -> write mark (with e) -> void the old entry.
+// applyMark(deps, {date, ses, now, student, prev, next, rule, deduct, dead}) -> {mark, voided, created, notes}
+// deps: {newId, addEntry, voidEntry, attendSet(date, ses, sid, mark), canVoid, canBack}. One entry per (day, buổi, student, status) via marks[sid].e. Order: create entry -> write mark (with e) -> void the old entry.
 export async function applyMark(deps, a) {
   const p = plan({ ...a, canVoid: deps.canVoid(), canBack: deps.canBack() }), sid = a.student.id;
   let created = null;
   if (p.create) {
     created = deps.newId();
-    await deps.addEntry({ id: created, groupId: a.student.groupId, studentId: sid, ruleId: a.rule.id, qty: 1, note: 'Điểm danh ' + shortDay(a.date), ...p.create });
+    await deps.addEntry({ id: created, groupId: a.student.groupId, studentId: sid, ruleId: a.rule.id, qty: 1, note: `Điểm danh ${SES_LOW[a.ses || 's']} ${shortDay(a.date)}`, ...p.create });
     p.mark.e = created;
   }
-  try { await deps.attendSet(a.date, sid, p.mark); }
+  try { await deps.attendSet(a.date, a.ses || 's', sid, p.mark); }
   catch (e) { if (created) await deps.voidEntry(created, UNDO_REASON).catch(() => {}); throw e; }
   if (p.void) await deps.voidEntry(p.void, UNDO_REASON).catch(() => { p.notes.push('Chưa thu hồi được điểm cũ — thu hồi ở Nhật ký'); });
   return { mark: p.mark, voided: p.void, created, notes: p.notes };
@@ -49,3 +50,9 @@ export async function applyMark(deps, a) {
 // hint under a status: 'Tự trừ −10' (or why not today)
 export const autoHint = (rule, date, now, canBack) => (!rule ? '' : entryMode(date, now, canBack) === 'no' ? 'Ngày đã qua: không tự trừ điểm' : `Tự trừ ${fmtPts(rule.points)}`);
 export const statusPts = (rules, s) => (rules[s] ? `${fmtPts(rules[s].points)} · ${LABEL[s]}` : '');
+// "Ghi nhận vào tuần" switch: effect line under it + whether it can be used (no rule mapped / past day without back-date = greyed)
+export const NO_RULE = 'Chưa cài luật — nhờ dev cài';
+export function switchState(rule, date, now, canBack) {
+  if (entryMode(date, now, canBack) === 'no') return { disabled: true, text: 'Ngày đã qua: chưa ghi vào tuần' };
+  return rule ? { disabled: false, text: `${fmtPts(rule.points)} · ${rule.name}` } : { disabled: true, text: NO_RULE };
+}

@@ -1,6 +1,7 @@
 // Điểm danh: pure logic (no DOM). Dates are VN ISO days 'YYYY-MM-DD'. Spec: docs/spec/attendance.md.
 // A student missing from doc.marks = có mặt. doc null = chưa điểm danh; doc with empty marks = lớp đủ.
 import { noonOf, isoDate, dowOf, weekStart, DAY } from '../weeks.js';
+import { sesOf, SES_LONG } from './ses.js';
 
 export const STATUSES = ['P', 'K', 'T'];
 export const LABEL = { P: 'Có phép', K: 'Không phép', T: 'Đi trễ' };
@@ -92,8 +93,8 @@ export function filterStudents(students, doc, { status = [], onlyMarked = false,
 const why = n => (n ? ` (${n.charAt(0).toLowerCase()}${n.slice(1)})` : '');
 export function classTitle(className) { const c = String(className || '').trim(); return c ? (/^lớp/i.test(c) ? c : `lớp ${c}`) : 'lớp'; }
 // Report text (Sao chép báo cáo). students must already be roster-sorted (tổ, then name).
-export function reportText({ className, date, students, doc }) {
-  const head = `Điểm danh ${classTitle(className)} · ${longDay(date)}`;
+export function reportText({ className, date, ses = 's', students, doc }) {
+  const head = `Điểm danh ${classTitle(className)} · ${SES_LONG[ses]} · ${longDay(date)}`;
   if (!doc) return `${head}\nChưa điểm danh`;
   const s = summary(students, doc), lines = [head, `Sĩ số ${s.total} · Có mặt ${s.present}`];
   for (const k of STATUSES) {
@@ -106,19 +107,20 @@ export function reportText({ className, date, students, doc }) {
 export const dayState = (doc, ids) => (!doc ? 'none' : ids.some(id => markOf(doc.marks, id)) ? 'gap' : 'full');
 
 // ---- stats over a range of docs ----
-// -> {days: [marked iso], perStudent: Map(id -> {P,K,T,total, list:[{date,s,n}]}), totals:{P,K,T}, perGroup: Map(gid -> {P,K,T})}
-export function stats(docs, students) {
+// -> {days: [marked iso], perStudent: Map(id -> {P,K,T,total, list:[{date,ses,s,n}]}), totals:{P,K,T}, perGroup: Map(gid -> {P,K,T})}
+// Counts are per buổi (a student absent sáng + chiều = 2). ses: 'all' (default) | 's' | 'c'.
+export function stats(docs, students, ses = 'all') {
   const ids = new Set(students.map(s => s.id)), gid = new Map(students.map(s => [s.id, s.groupId]));
   const perStudent = new Map(students.map(s => [s.id, { P: 0, K: 0, T: 0, total: 0, list: [] }]));
   const totals = { P: 0, K: 0, T: 0 }, perGroup = new Map();
-  const sorted = [...docs].sort((a, b) => (a.date < b.date ? -1 : 1));
+  const sorted = docs.filter(d => ses === 'all' || sesOf(d) === ses).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : sesOf(a) === 'c' ? 1 : -1));
   for (const d of sorted) for (const [id, m] of Object.entries(d.marks || {})) {
     if (!ids.has(id) || !STATUSES.includes(m?.s)) continue;
-    const p = perStudent.get(id); p[m.s]++; p.total++; p.list.push({ date: d.date, s: m.s, n: m.n || '' });
+    const p = perStudent.get(id); p[m.s]++; p.total++; p.list.push({ date: d.date, ses: sesOf(d), s: m.s, n: m.n || '' });
     totals[m.s]++;
     const g = perGroup.get(gid.get(id)) || { P: 0, K: 0, T: 0 }; g[m.s]++; perGroup.set(gid.get(id), g);
   }
-  return { days: sorted.map(d => d.date), perStudent, totals, perGroup };
+  return { days: [...new Set(sorted.map(d => d.date))], perStudent, totals, perGroup };
 }
 // table rows: sorted by K desc, then total desc, then roster order; zero rows split off
 export function statRows(students, st) {

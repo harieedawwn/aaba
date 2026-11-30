@@ -12,7 +12,7 @@
  *  invalidateWeek(key)            pendingEntries(cb) / studentEntries(id, cb) -> unsubscribe, realtime
  *  stats()                        -> {docs} docs delivered by the server this session
  *  createInvite(inv) -> code      revokeInvite(code)   joinWithCode(code)   claimStudent(studentId)
- *  attendWatch(date,cb) attendRange(a,b) attendSet(date,sid,mark|null) attendDone(date)  (Điểm danh, attendstore.js)
+ *  attendWatch(date,ses,cb) attendRange(a,b) attendSet(date,ses,sid,mark|null) attendDone(date,ses)  (Điểm danh, attendstore.js)
  *  exportConfig({withEntries})    importConfig(obj, 'merge'|'replace')      signOut()
  */
 import { BACKEND, APP_VERSION } from '../config.js';
@@ -173,8 +173,8 @@ export async function importConfig(obj, mode = 'merge') {
     const haveA = new Set(mode === 'replace' ? [] : (await A.list('attendance')).map(d => d.id));
     if (mode === 'replace') for (const d of await A.list('attendance')) await A.remove('attendance', d.id);
     for (const [id, d] of Object.entries(obj.attendance)) {
-      if (haveA.has(id) || !/^\d{4}-\d{2}-\d{2}$/.test(id) || !d || typeof d.marks !== 'object') continue;
-      await A.patch('attendance', id, { date: id, by: getSession().uid, byName: String(d.byName || '').slice(0, 80), marks: d.marks }, { ts: ['at'] });
+      if (haveA.has(id) || !/^\d{4}-\d{2}-\d{2}(-c)?$/.test(id) || !d || typeof d.marks !== 'object') continue;
+      await A.patch('attendance', id, { date: id.slice(0, 10), ...(id.length > 10 && { ses: 'c' }), by: getSession().uid, byName: String(d.byName || '').slice(0, 80), marks: d.marks }, { ts: ['at'] });
     }
   }
   if (obj.config) await A.set('config', 'main', { ...obj.config, ...((obj.config.titles || obj.titles) && { titles: obj.config.titles || obj.titles }) }, { merge: mode !== 'replace' });

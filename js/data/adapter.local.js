@@ -102,7 +102,7 @@ export async function patch(col, id, fields, { del = [], ts = [] } = {}) {
 }
 // Điểm danh range [a, b] of ISO dates (inclusive), one-time.
 export async function attendBetween(a, b) {
-  const out = Object.entries(db.attendance || {}).filter(([id]) => id >= a && id <= b).map(([id, d]) => ({ id, ...clone(d) }));
+  const out = Object.entries(db.attendance || {}).filter(([id, d]) => { const k = d.date || id.slice(0, 10); return k >= a && k <= b; }).map(([id, d]) => ({ id, ...clone(d) }));
   docsIn += out.length;
   return out;
 }
