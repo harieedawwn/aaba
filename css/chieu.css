@@ -359,3 +359,10 @@ body.chieu-on .nav,body.chieu-on .banner{display:none!important}
 .ch-v4[data-density=medium]{--lf:calc(var(--s)*2.8)}
 /* edge click zones: 7vw (min 64px) instead of 14vw, so content is not squeezed into the middle on wide screens */
 @media (hover:hover) and (pointer:fine){.ch{--zw:max(64px,7vw)}}
+/* P09: long rule names wrap in their own column; scores stay aligned */
+.ch-lines .ch-rn{overflow-wrap:anywhere;hyphens:auto}.ch-lines .ch-amt{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* P09: in the two-column group layout the side band reaches the bottom edge (it used to stop at the --lane strip); the main column keeps clear of the lane. */
+@media (min-width:900px) and (orientation:landscape){
+.ch-box:has(.ch-group.ch-v4){bottom:env(safe-area-inset-bottom,0px)}
+.ch-group.ch-v4 .ch-main{padding-bottom:calc(max(calc(var(--s)*5),48px) + var(--lane))}
+}

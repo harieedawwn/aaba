@@ -1,0 +1,35 @@
+/* Tổng kết: Bảng cả lớp + Tra cứu. Phone rules live at the bottom of this file. */
+.cl{margin-top:var(--sp-5)}.cl-h{margin:0 0 var(--sp-3);font-size:var(--fs-17)}
+.cl-bar{display:flex;flex-direction:column;gap:var(--sp-3);margin-bottom:var(--sp-3)}.cl-q{width:100%}
+.cl-g{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--gc);border-radius:var(--r-m);margin-bottom:var(--sp-3);overflow:hidden}
+.cl-gh{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);background:var(--surface-2)}.cl-gh b{min-width:0;overflow-wrap:anywhere}.cl-gn{margin-left:auto;font-weight:700}
+.cl-cols,.cl-row{display:grid;grid-template-columns:minmax(120px,.9fr) minmax(0,3fr);gap:var(--sp-3);padding:var(--sp-2) var(--sp-4)}
+.cl-cols{font-size:var(--fs-12);font-weight:600;color:var(--text-2);border-bottom:1px solid var(--border)}.cl-cols .cl-l{min-height:0;padding:0}.cl-ph{text-align:right}
+.cl-r:empty::before{content:'—'}
+.cl-row{border-bottom:1px solid var(--border);align-items:start}.cl-row:last-child{border-bottom:0}
+.cl-n{font-weight:600;overflow-wrap:anywhere;min-width:0;padding-top:var(--sp-2);color:inherit;text-decoration:none}a.cl-n[href]{text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px}
+.cl-ls{min-width:0}
+.cl-l{display:grid;grid-template-columns:1.2fr 1.6fr 56px;gap:var(--sp-3);align-items:start;min-height:40px;padding:var(--sp-2) 0}.cl-l+.cl-l{border-top:1px dashed var(--border)}
+.cl-l.pressable{cursor:pointer}.cl-l.is-pend{opacity:.75}
+.cl-c,.cl-r{min-width:0;overflow-wrap:anywhere}.cl-l .amt{text-align:right;font-variant-numeric:tabular-nums}
+.cl-t{display:flex;justify-content:space-between;padding:var(--sp-1) 0 var(--sp-2);border-top:1px solid var(--border);font-weight:700;font-size:var(--fs-13)}
+.cl-row.is-clean .cl-n{font-weight:500}.cl-none{padding:var(--sp-4)}
+.tk-jump{margin-top:var(--sp-3);width:100%}.tk-lnk{color:inherit;text-underline-offset:3px}
+.cl>.btn{margin-top:var(--sp-2);width:100%}
+/* Tra cứu */
+.tr-tabs{margin-bottom:var(--sp-3)}.tr-tabs{grid-auto-columns:1fr}.tr-tabs .seg-a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:calc(var(--r-s) - 4px);font-weight:600;color:var(--text-2);text-decoration:none}
+.tr-tabs .seg-a[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+.tr-list{padding:0;overflow:hidden}.tr-it{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:48px;padding:var(--sp-2) var(--sp-4);border-bottom:1px solid var(--border);color:inherit;text-decoration:none}.tr-it:last-child{border-bottom:0}.tr-nm{min-width:0;overflow-wrap:anywhere;font-weight:600}.tr-none{padding:var(--sp-4)}
+.tr-back{align-self:flex-start;min-height:40px}.tr-who{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap}.tr-name{margin:0;overflow-wrap:anywhere}
+.tr-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-2)}.tr-c{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-m);padding:var(--sp-3);text-align:center;min-width:0}
+.tr-cv{font-size:var(--fs-17);font-weight:700;font-variant-numeric:tabular-nums}.tr-c.neg .tr-cv{color:var(--neg-text)}.tr-c.pos .tr-cv{color:var(--pos-text)}.tr-cl{font-size:var(--fs-12)}
+.tr-rule>summary{list-style:none;cursor:pointer}.tr-rule>summary::-webkit-details-marker{display:none}.tr-dates{padding:0 0 var(--sp-2);font-size:var(--fs-13)}
+.tr-tlh{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap}.tr+.btn,.tr>.stack>.btn:last-child{width:100%}
+@media (max-width:599px){
+  .cl-cols{display:none}
+  .cl-row{grid-template-columns:minmax(0,1fr);gap:0;padding:var(--sp-3)}.cl-n{padding-top:0}
+  .cl-l{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"c p" "r r";gap:2px var(--sp-3)}
+  .cl-c{grid-area:c;font-weight:500}.cl-l .amt{grid-area:p}.cl-r{grid-area:r;font-size:var(--fs-13)}.cl-r:empty{display:none}.cl-r:empty::before{content:none}
+  .tr-sum{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.tr .seg button{padding:0 var(--sp-2);font-size:var(--fs-13)}

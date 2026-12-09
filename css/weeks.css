@@ -25,7 +25,8 @@
 .tk-mem{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-bottom:1px solid var(--border);color:inherit;text-decoration:none}
 .tk-tw{overflow-x:auto;max-width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-m)}
 .tk-t{border-collapse:collapse;width:100%;font-size:var(--fs-13)}
-.tk-t th,.tk-t td{padding:var(--sp-2) var(--sp-3);text-align:right;white-space:nowrap;border-bottom:1px solid var(--border)}
+.tk-t th,.tk-t td{padding:var(--sp-2) var(--sp-2);text-align:right;white-space:nowrap;border-bottom:1px solid var(--border)}
+.tk-t th{white-space:normal;vertical-align:bottom}.tk-t th:last-child,.tk-t td:last-child{padding-right:var(--sp-4);position:sticky;right:0;background:var(--surface)}
 .tk-t th:nth-child(2),.tk-t td:nth-child(2){text-align:left}
 .tk-t th:first-child,.tk-t td:first-child{text-align:center}
 .tk-t tbody tr{cursor:pointer}

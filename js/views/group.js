@@ -29,7 +29,7 @@ export default function group({ params }) {
         h('div', { class: 'hero-today' }, `${plusMinus(r)}${r.pending ? ` · ${fmtPts(r.pending)} chờ xác nhận` : ''}`)),
       h('section', { class: 'card' }, h('div', { class: 'sec-h' }, h('h2', null, 'Thành viên')),
         members.length ? members.map(({ s, pts }) => h('div', { class: 'mem' },
-          h('div', { class: 'mem-name' }, h('div', null, s.name), titleNames(s, S.config.titles) && h('div', { class: 'mem-title muted' }, titleNames(s, S.config.titles))),
+          h('div', { class: 'mem-name' }, h('div', null, h('a', { class: 'tk-lnk', href: '#/tongket/tracuu/' + s.id }, s.name)), titleNames(s, S.config.titles) && h('div', { class: 'mem-title muted' }, titleNames(s, S.config.titles))),
           amt(pts)))
           : emptyState({ icon: 'user', title: 'Chưa có thành viên' })),
       h('section', { class: 'card' }, h('div', { class: 'sec-h' }, h('h2', null, 'Điểm trong tuần này')),

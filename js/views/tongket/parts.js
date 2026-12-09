@@ -45,6 +45,7 @@ export function rankRow(r, rt, entries, students, ctx) {
         : h('p', { class: 'muted' }, pend ? 'Chỉ có điểm đang chờ xác nhận.' : 'Không có điểm nào trong tuần.'),
       h('div', { class: 'tk-h' }, 'Thành viên'),
       members.length ? members.map(([s, p]) => h('div', { class: 'tk-mem' }, h('span', { class: 'tk-rn' }, s.name), h('span', { class: 'amt ' + sign(p) }, p ? fmtPts(p) : '0'))) : h('p', { class: 'muted' }, 'Tổ chưa có học sinh.'),
+      ctx.jump && h('button', { class: 'btn btn-ghost tk-jump', type: 'button', onclick: () => ctx.jump(g.id) }, 'Xem trong Bảng cả lớp'),
       live.length > 0 && h('details', { class: 'tk-void' }, h('summary', { class: 'muted' }, `Từng dòng (${live.length})`), live.map(e => entryLine(e, ctx))),
       voided.length > 0 && can('purge', { entry: { status: 'void' } }) && h('details', { class: 'tk-void' }, h('summary', { class: 'muted' }, `Đã thu hồi (${voided.length})`),
         voided.map(e => h('div', { class: 'tk-vr' }, entryLine(e, ctx), h('div', { class: 'muted tk-s tk-why' }, `Lý do: ${e.voidReason || '—'}`))),

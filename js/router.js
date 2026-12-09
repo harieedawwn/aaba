@@ -8,6 +8,7 @@ import { logError } from './errors.js';
 const ROUTES = [
   [/^\/$/, { load: () => import('./views/home.js') }],
   [/^\/to\/([^/]+)$/, { load: () => import('./views/group.js') }],
+  [/^\/tongket\/tracuu(?:\/([^/]+))?$/, { load: () => import('./tracuu/index.js') }],
   [/^\/tongket(?:\/([^/]+)\/([^/]+))?$/, { load: () => import('./views/tongket/index.js') }],
   [/^\/chieu\/([^/]+)$/, { load: () => import('./views/chieu/index.js') }],
   [/^\/diemdanh(?:\/(\d{4}-\d{2}-\d{2}))?(?:\/(c))?$/, { load: () => import('./attend/index.js') }],

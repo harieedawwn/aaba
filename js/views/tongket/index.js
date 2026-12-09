@@ -12,6 +12,7 @@ import { adminExtras } from './admin.js';
 import { currentWeekSheet } from '../chieu/notice.js';
 
 const MODES = [['tuan', 'Tuần'], ['thang', 'Tháng'], ['quy', '3 tháng']];
+const TRACUU = ['tracuu', 'Tra cứu'];
 const go = (m, k) => navigate(`/tongket/${m}/${k}`);
 const TIP = 'Tuần tính vào tháng của ngày thứ Sáu.';
 const info = () => h('details', { class: 'tk-info' }, h('summary', { 'aria-label': 'Giải thích: ' + TIP, title: TIP }, h('span', { class: 'tk-i' }, 'i')), h('div', { class: 'tk-tip', role: 'note' }, TIP));
@@ -31,7 +32,7 @@ export default function tongket({ params: [pm, pk] }) {
   function head() {
     presLink.href = '#/chieu/' + key; presRow.hidden = mode !== 'tuan';
     const conv = m => (m === 'tuan' ? W.weekKey(Math.min(cur, W.weeksOfMonth(mode === 'tuan' ? W.monthOfWeek(W.keyToStart(key)).key : key).slice(-1)[0] ?? cur)) : mode === 'tuan' ? W.monthOfWeek(W.keyToStart(key)).key : key);
-    put(seg, ...MODES.map(([m, l]) => h('button', { type: 'button', 'aria-pressed': String(m === mode), onclick: () => m !== mode && go(m, conv(m)) }, l)));
+    put(seg, ...MODES.map(([m, l]) => h('button', { type: 'button', 'aria-pressed': String(m === mode), onclick: () => m !== mode && go(m, conv(m)) }, l)), h('button', { type: 'button', 'aria-pressed': 'false', onclick: () => navigate('/tongket/tracuu') }, TRACUU[1]));
     const w = mode === 'tuan', s = w && W.keyToStart(key);
     const lab = w ? W.label(s) : mode === 'thang' ? W.monthLabel(key) : `${W.monthLabel(W.addMonths(key, -2))} → ${W.monthLabel(key)}`;
     const nxt = w ? W.weekKey(W.addWeeks(s, 1)) : W.addMonths(key, 1), prv = w ? W.weekKey(W.addWeeks(s, -1)) : W.addMonths(key, -1);
@@ -50,7 +51,7 @@ export default function tongket({ params: [pm, pk] }) {
     Promise.all([store.weekEntries(s, { fresh: fresh || s === cur }), prevP]).then(([r, prevE]) => { // finished weeks: 5-min cache (aaba:inv / Tải lại refetch)
       if (t !== tok || gone) return;
       const isCurrent = s === cur;
-      put(body, ...renderWeek({ entries: r.entries, prev: prevE, truncated: r.truncated, M, isCurrent, readOnly: !isCurrent && !can('backdate'), extra: adminExtras({ start: s, isCurrent, entries: r.entries, reload: () => load(true) }) }));
+      put(body, ...renderWeek({ start: s, entries: r.entries, prev: prevE, truncated: r.truncated, M, isCurrent, readOnly: !isCurrent && !can('backdate'), extra: adminExtras({ start: s, isCurrent, entries: r.entries, reload: () => load(true) }) }));
     }).catch(() => t === tok && put(body, emptyState({ icon: 'x', title: 'Không tải được', text: 'Kiểm tra mạng rồi thử lại.', action: { label: 'Thử lại', onClick: () => load(true) } })));
   }
   function paintBanner() {
