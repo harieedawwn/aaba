@@ -2,6 +2,7 @@ import { h, $, put } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { logo, emptyState } from './ui/components.js';
 import * as store from './data/store.js';
+import { DEMO } from './config.js';
 import { can, onSession, initTheme } from './session.js';
 import { initAppearance } from './appearance.js';
 import { startRouter } from './router.js';
@@ -64,7 +65,7 @@ async function boot() {
   const banner = h('div', { class: 'banner', role: 'status', hidden: true }, 'Bạn đang offline. Dữ liệu có thể chưa mới nhất.');
   const syncOnline = () => { banner.hidden = navigator.onLine; document.documentElement.classList.toggle('offline', !navigator.onLine); };
   addEventListener('online', syncOnline); addEventListener('offline', syncOnline); syncOnline();
-  put(root, banner,
+  put(root, banner, DEMO ? h('a', { class: 'demo-chip', href: location.pathname + location.hash, title: 'Thoát bản thử' }, 'Bản thử · dữ liệu giả') : null,
     h('nav', { class: 'nav', 'aria-label': 'Điều hướng chính' }, h('a', { class: 'nav-logo', href: '#/', 'aria-label': 'aaba' }, logo()), list),
     h('main', { class: 'main' }, h('div', { id: 'view' })));
   buildNav(list);
