@@ -84,9 +84,9 @@ export function dayView(ctx) {
       h('button', { class: 'btn btn-ghost pressable', type: 'button', onclick: () => copyText(report(), 'Đã sao chép báo cáo') }, icon('copy', 20), 'Sao chép báo cáo'),
       navigator.share && h('button', { class: 'btn btn-ghost pressable', type: 'button', onclick: () => navigator.share({ text: report() }).catch(() => {}) }, 'Chia sẻ'));
     sum.className = 'att-sum is-' + ctx.ses;
-    put(sum, sesTitle(ctx.date, ctx.ses), h('div', { class: 'att-big' }, h('b', null, `${s.present}/${s.total}`), ' có mặt'),
+    put(sum, sesTitle(ctx.date, ctx.ses), d ? h('div', { class: 'att-big' }, h('b', null, `${s.present}/${s.total}`), ' có mặt') : h('div', { class: 'att-big is-none' }, h('b', null, 'Chưa điểm danh'), ` · sĩ số ${s.total}`),
       chips.length ? h('div', { class: 'fchips wrap att-chips' }, chips) : null,
-      h('div', { class: 'att-status' + (d ? '' : ' warn') }, d ? ['Đã điểm danh', t && ' · ' + t, d.byName && ' · ' + d.byName] : 'Chưa điểm danh'));
+      h('div', { class: 'att-status' + (d ? '' : ' warn') }, d ? ['Đã điểm danh', t && ' · ' + t, d.byName && ' · ' + d.byName] : (marker() ? 'Chạm bạn vắng/trễ, hoặc bấm “Lớp đủ”.' : 'Ban cán sự chưa điểm danh buổi này.')));
   }
   function paintBar() {
     bar.hidden = !marker();

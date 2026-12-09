@@ -62,7 +62,7 @@ async function boot() {
   }
   const list = h('ul', { class: 'nav-list' });
   const banner = h('div', { class: 'banner', role: 'status', hidden: true }, 'Bạn đang offline. Dữ liệu có thể chưa mới nhất.');
-  const syncOnline = () => { banner.hidden = navigator.onLine; };
+  const syncOnline = () => { banner.hidden = navigator.onLine; document.documentElement.classList.toggle('offline', !navigator.onLine); };
   addEventListener('online', syncOnline); addEventListener('offline', syncOnline); syncOnline();
   put(root, banner,
     h('nav', { class: 'nav', 'aria-label': 'Điều hướng chính' }, h('a', { class: 'nav-logo', href: '#/', 'aria-label': 'aaba' }, logo()), list),

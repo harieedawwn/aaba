@@ -126,7 +126,7 @@ export default function home() {
     const [a, b] = ranked;
     lead.textContent = !a || !S.entries.length ? 'Chưa có điểm nào trong tuần này.'
       : !b ? `${a.group.name} đang dẫn đầu.`
-      : a.total === b.total ? `${a.group.name} và ${b.group.name} đang bằng điểm.`
+      : a.total === b.total ? (n => n.length > 2 ? `${n.length} tổ đang bằng điểm dẫn đầu.` : `${n[0]} và ${n[1]} đang bằng điểm.`)(ranked.filter(r => r.total === a.total).map(r => r.group.name))
       : `${a.group.name} đang dẫn đầu, hơn ${b.group.name} ${fmtNum(a.total - b.total)} điểm.`;
     att.update(S.groups, S.students, S.config);
     renderSide(ranked);

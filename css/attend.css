@@ -168,3 +168,4 @@ body:has(.att-bar .att-swrow) .toasts{bottom:calc(220px + env(safe-area-inset-bo
 .att-sesf .fchip.ses-s[aria-pressed=true]{background:var(--ses-s-tint);border-color:var(--ses-s);color:var(--ses-s)}
 .att-sesf .fchip.ses-c[aria-pressed=true]{background:var(--ses-c-tint);border-color:var(--ses-c);color:var(--ses-c)}
 .att-sesf[hidden]{display:none}
+.att-big.is-none{white-space:normal;color:var(--text-2)}.att-big.is-none b{color:var(--warn-text);font-size:var(--fs-24,24px)}

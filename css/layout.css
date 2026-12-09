@@ -70,3 +70,7 @@
   .nav{width:calc(88px + env(safe-area-inset-left));padding-right:0;padding-bottom:env(safe-area-inset-bottom)}
 }
 @media (min-width:1024px){.main{margin-left:calc(240px + env(safe-area-inset-left))}.nav{width:calc(240px + env(safe-area-inset-left))}}
+
+/* offline banner pushes content down instead of covering the logo/title */
+html.offline body:not(.chieu-on) .main{padding-top:calc(40px + env(safe-area-inset-top))}
+@media (min-width:600px){html.offline .nav{top:calc(36px + env(safe-area-inset-top))}}
