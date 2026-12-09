@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-09T12:43:22Z
 Needs: -
 Touches: js/views/tongket/**, js/tracuu/**, js/csv.js, js/router.js, js/views/chieu/**, css/weeks.css, css/chieu*.css, css/tracuu.css, sw.js, js/config.js, tests/**
 Model: Sonnet 5.5 · medium — clear spec + mockups; queries and CSV already exist (studentEntries, csv.js).
