@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-09T12:43:34Z
 Needs: -
 Touches: js/views/add*.js, js/add/**, css/components.css, css/phone.css, css/add*.css, sw.js, js/config.js, tests/**
 Model: Opus 5.5 · medium — the most-used screen; reorganising it without losing any fast path is a taste + risk call.
