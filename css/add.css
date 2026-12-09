@@ -1,0 +1,28 @@
+/* Ghi điểm (P10): numbered steps, live summary. Phone/rail: one column + sticky bottom bar. >=1024: steps left, summary right. */
+.add-steps>.add-sec+.add-sec{border-top:1px solid var(--border);padding-top:var(--sp-4)}
+.add-sec>.step-h{display:flex;align-items:center;gap:var(--sp-2);min-height:32px;margin-bottom:var(--sp-2);font-size:var(--fs-15);color:var(--text)}
+.step-n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:var(--fs-12);font-weight:700;border:1.5px solid var(--border);color:var(--text-2)}
+.step-h.done .step-n{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.step-t{flex:none}
+.step-v{flex:1;min-width:0;text-align:right;font-size:var(--fs-13);font-weight:600;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.step-h .sel-clear{flex:none;margin-left:0}
+.add-skip{margin:0}
+.add-qty{margin-top:var(--sp-2)}
+.add-note.textarea{min-height:64px}
+.add-today{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--sp-1) var(--sp-3);font-weight:600}
+.add-today .muted{font-size:var(--fs-13);font-weight:400}
+.add-sum-h,.add-sum{display:none}
+.add-line{font-size:var(--fs-13);color:var(--text-2);margin-bottom:var(--sp-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (min-width:1024px){
+  .sheet.sheet-add{width:min(960px,calc(100vw - 48px))}
+  .add-flow{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--sp-6);align-items:start}
+  .add-flow .add-list{max-height:44vh;max-height:44dvh}
+  .sheet-body:has(.add-flow){padding-bottom:var(--sp-4)}
+  .sheet-body .add-flow .add-submit,:root:is([data-glass=lite],[data-glass=full]) body:not(.chieu-on) .add-flow .add-submit{position:sticky;top:0;bottom:auto;padding:var(--sp-4);border-radius:var(--r-m);background:var(--surface-2)}
+  .add-sum-h{display:block;font-size:var(--fs-13);font-weight:700;color:var(--text-2);margin-bottom:var(--sp-2)}
+  .add-sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--sp-2) var(--sp-3);margin:0 0 var(--sp-4);font-size:var(--fs-15)}
+  .add-sum dt{color:var(--text-2)}.add-sum dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+  .add-line{display:none}
+}
+.add-hot{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-1)}
+.add-steps .add-sec .hint{text-align:left}

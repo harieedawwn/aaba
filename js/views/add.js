@@ -1,8 +1,9 @@
-// Ghi điểm: sheet flow. Tổ -> Học sinh -> Mục -> (qty) -> (note) -> big button.
+// Ghi điểm: one straight flow in a sheet. 1 Tổ -> 2 Học sinh -> 3 Nội dung (+qty) -> 4 Lí do -> 5 Ngày, live summary + submit
+// (sticky bottom bar; right column >=1024). Steps never lock order: picking a rule first still works.
 import { h, put } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import * as store from '../data/store.js';
-import { fmtPts, fmtNum } from '../format.js';
+import { fmtPts } from '../format.js';
 import { dot, pageHeader, live, entryRow, entrySheet, emptyState, weekSrc } from '../ui/components.js';
 import { openSheet } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
@@ -13,12 +14,14 @@ import { doneView } from './add-done.js';
 import { dateRow } from './add-date.js';
 import { takeDraft } from '../ui/draft.js';
 import { confirmSheet } from '../ui/form.js';
-import { weekStart, label as wkLabel } from '../weeks.js';
+import { weekStart, label as wkLabel, dayMonth } from '../weeks.js';
+import { summary } from '../add/sum.js';
 
-const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 let lastGroup = null; // "Ghi tiếp" / next visit keeps the tổ
 // stu = 'G' (Cả tổ) | undefined; ids = picked students (multi-select, scoped to tổ g; Sửa keeps exactly one)
 const fresh = g => ({ g, stu: undefined, ids: [], cat: '', q: '', sq: '', rule: null, qty: 1, sign: 'neg' });
+const STEPS = ['Tổ', 'Học sinh', 'Nội dung', 'Lí do', 'Ngày'];
 
 export default function add() {
   let D = null, sh = null, closing = false, busy = false, attempt = []; // attempt = entry ids reused by retries/double taps (idempotent write)
@@ -45,37 +48,43 @@ export default function add() {
       st = { ...fresh(ed.groupId), stu: ed.studentId ? undefined : 'G', ids: ed.studentId ? [ed.studentId] : [], rule: r0, qty: ed.qty, sign: ed.points < 0 ? 'neg' : 'pos' };
     }
     const dUi = can('backdate') ? dateRow({ orig: ed?.at ?? null, preset: dr?.date || null, onChange: () => ready && paintSubmit() }) : null;
-    const eg = () => st.g;
-    const lab = t => h('div', { class: 'add-lab' }, t);
-    const stepH = (n, t) => h('div', { class: 'step-h' }, `Bước ${n}/3 · ${t}`);
+    const lab = t => h('div', { class: 'add-lab' }, t), gap = () => h('div', { style: { height: '8px' } });
+    // numbered step header; its right side shows the current choice
+    const hd = STEPS.map((t, i) => { const v = h('span', { class: 'step-v' }); return { v, el: h('div', { class: 'step-h' }, h('span', { class: 'step-n', 'aria-hidden': 'true' }, String(i + 1)), h('span', { class: 'step-t' }, t), v) }; });
     const signSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Loại điểm' });
     const gBox = h('div', { class: 'fchips tiles', role: 'group', 'aria-label': 'Tổ' });
     const sIn = h('input', { class: 'input', placeholder: 'Tìm học sinh', 'aria-label': 'Tìm học sinh', oninput: e => { st.sq = e.target.value; paintS(); } });
-    const sChips = h('div', { class: 'pick' });
-    const sCount = h('span', { class: 'sel-n' }), sClear = h('button', { class: 'link sel-clear', type: 'button', onclick: () => { st.stu = undefined; st.ids = []; paintS(); paintSubmit(); } }, 'Bỏ chọn');
-    const sSec = h('div', { class: 'add-sec' }, h('div', { class: 'add-lab sel-row' }, h('span', null, 'Học sinh'), sCount, sClear), sIn, h('div', { style: { height: '8px' } }), sChips);
+    const sChips = h('div', { class: 'pick' }), sNote = h('p', { class: 'muted add-skip' }, 'Nội dung này tính cho cả tổ, không cần chọn học sinh.');
+    const sClear = h('button', { class: 'link sel-clear', type: 'button', onclick: () => { st.stu = undefined; st.ids = []; paintS(); paintSubmit(); } }, 'Bỏ chọn');
+    hd[1].el.append(sClear);
+    const sPick = h('div', null, sIn, gap(), sChips);
     const rIn = h('input', { class: 'input', placeholder: 'Tìm nội dung', 'aria-label': 'Tìm nội dung', oninput: e => { st.q = e.target.value; paintR(); } });
-    const cats = h('div', { class: 'fchips' }), rList = h('div', { class: 'add-list' });
+    const cats = h('div', { class: 'fchips' }), hotBox = h('div', { class: 'add-hot' }), rList = h('div', { class: 'add-list' });
     const qOut = h('output', null, '1');
-    const stepBtn = (d, t, l) => h('button', { class: 'pressable', type: 'button', 'aria-label': l, onclick: () => { st.qty = Math.min(99, Math.max(1, st.qty + d)); paintQ(); paintSubmit(); } }, icon(d > 0 ? 'plus' : 'minus', 20));
-    const qSec = h('div', { class: 'add-sec' }, lab('Số lượng'), h('div', { class: 'stepper' }, stepBtn(-1, '', 'Giảm'), qOut, stepBtn(1, '', 'Tăng')));
-    const note = h('input', { class: 'input', placeholder: 'Ghi chú (không bắt buộc)', 'aria-label': 'Ghi chú', maxlength: '500' });
+    const stepBtn = (d, l) => h('button', { class: 'pressable', type: 'button', 'aria-label': l, onclick: () => { st.qty = Math.min(99, Math.max(1, st.qty + d)); paintQ(); paintSubmit(); } }, icon(d > 0 ? 'plus' : 'minus', 20));
+    const qSec = h('div', { class: 'add-qty' }, lab('Số lượng'), h('div', { class: 'stepper' }, stepBtn(-1, 'Giảm'), qOut, stepBtn(1, 'Tăng')));
+    const note = h('textarea', { class: 'input textarea add-note', rows: '2', placeholder: 'Lí do cụ thể (không bắt buộc)', 'aria-label': 'Lí do', maxlength: '500', oninput: () => paintSubmit() });
+    const today = h('div', { class: 'add-today' }, h('span', null, `Hôm nay · ${dayMonth(Date.now())}`), h('span', { class: 'muted' }, 'Chỉ Ban cán sự đổi được ngày'));
     const submit = h('button', { class: 'btn', type: 'button' }), subHint = h('div', { class: 'hint', hidden: true });
-    const form = h('div', null, h('div', { class: 'add-sec' }, stepH(1, 'Chọn tổ và học sinh'), gBox), sSec,
-      h('div', { class: 'add-sec' }, stepH(2, 'Chọn nội dung'), signSeg, h('div', { style: { height: '8px' } }), rIn, h('div', { style: { height: '8px' } }), cats, rList), qSec,
-      h('div', { class: 'add-sec' }, stepH(3, 'Xác nhận'), dUi?.el, note), h('div', { class: 'add-submit' }, submit, subHint));
+    const sumLine = h('div', { class: 'add-line' }), sumList = h('dl', { class: 'add-sum' });
+    const sec = (i, ...kids) => h('section', { class: 'add-sec' }, hd[i].el, ...kids);
+    const form = h('div', { class: 'add-flow' },
+      h('div', { class: 'add-steps' }, sec(0, gBox), sec(1, sNote, sPick),
+        sec(2, signSeg, gap(), hotBox, rIn, gap(), cats, rList, qSec), sec(3, note), sec(4, dUi ? dUi.el : today)),
+      h('aside', { class: 'add-submit' }, h('div', { class: 'add-sum-h' }, 'Tóm tắt'), sumList, sumLine, submit, subHint));
+    if (dUi) dUi.el.querySelector('.add-lab')?.remove(); // step header already says "Ngày"
     const cont = h('div', null, form);
     if (ed) note.value = ed.note || '';
 
     function paintG() {
-      const cur = eg(), list = rec ? D.groups.filter(g => g.id === me.groupId) : D.groups;
+      const cur = st.g, list = rec ? D.groups.filter(g => g.id === me.groupId) : D.groups;
       put(gBox, ...list.map(g => h('button', { class: 'fchip pressable', type: 'button', 'aria-pressed': String(g.id === cur), disabled: rec,
         onclick: () => { if (st.g !== g.id) { st.stu = undefined; st.ids = []; } st.g = g.id; lastGroup = g.id; paintAll(); } }, dot(g.color), g.name)));
     }
     function paintS() {
-      const r = st.rule, g = eg();
-      sSec.hidden = r?.scope === 'group';
-      const q = norm(st.sq), ss = D.students.filter(s => s.groupId === g && norm(s.name).includes(q));
+      const r = st.rule, gs = r?.scope === 'group';
+      sPick.hidden = gs; sNote.hidden = !gs;
+      const q = norm(st.sq), ss = D.students.filter(s => s.groupId === st.g && norm(s.name).includes(q));
       const on = v => (v === 'G' ? st.stu === 'G' : st.ids.includes(v));
       const tap = v => {
         if (v === 'G') { st.stu = st.stu === 'G' ? undefined : 'G'; st.ids = []; } // Cả tổ is exclusive
@@ -83,9 +92,9 @@ export default function add() {
         paintS(); paintSubmit();
       };
       const pick = (v, label) => h('button', { class: 'fchip pressable', type: 'button', 'aria-pressed': String(on(v)), onclick: () => tap(v) }, label);
-      const n = st.ids.length;
-      sCount.textContent = n ? `Đã chọn ${n}` : ''; sClear.hidden = !!ed || (!n && st.stu !== 'G');
-      put(sChips, ...(r?.scope === 'student' ? [] : [pick('G', 'Cả tổ')]), ...ss.map(s => pick(s.id, s.name)));
+      sClear.hidden = gs || !!ed || (!st.ids.length && st.stu !== 'G');
+      put(sChips, ...(r?.scope === 'student' ? [] : [pick('G', 'Cả tổ')]), ...ss.map(s => pick(s.id, s.name)),
+        ...(ss.length ? [] : [h('p', { class: 'muted' }, st.sq ? 'Không tìm thấy học sinh nào.' : 'Tổ này chưa có học sinh.')]));
     }
     function paintR() {
       const q = norm(st.q), use = {};
@@ -103,7 +112,8 @@ export default function add() {
         h('span', { class: 'rule-main' }, h('span', null, r.name)),
         h('span', { class: 'amt ' + (r.points > 0 ? 'pos' : 'neg') }, fmtPts(r.points)));
       const hot = q || st.cat ? [] : f.filter(isHot), rest = q || st.cat ? f.sort((a, b) => isHot(b) - isHot(a)) : f.filter(r => !isHot(r));
-      put(rList, ...(hot.length ? [lab('Thường dùng'), ...hot.map(row), lab('Tất cả nội dung')] : []), ...rest.map(row),
+      put(hotBox, ...(hot.length ? [lab('Thường dùng'), ...hot.map(row), gap()] : []));
+      put(rList, ...(hot.length && rest.length ? [lab('Tất cả nội dung')] : []), ...rest.map(row),
         ...(f.length ? [] : [h('p', { class: 'muted' }, 'Không tìm thấy nội dung nào.')]));
     }
     function pickRule(r) {
@@ -113,25 +123,20 @@ export default function add() {
     }
     function paintQ() { qSec.hidden = !st.rule?.perUnit; qOut.textContent = st.qty; }
     function paintSubmit() {
-      const r = st.rule, gid = eg(), grp = D.groups.find(g => g.id === gid);
-      const n = st.ids.length, stuOk = r && (r.scope === 'group' || n > 0 || (r.scope !== 'student' && st.stu === 'G'));
-      let text = '', ok = false;
-      if (!r) text = 'Chọn nội dung';
-      else if (!grp) text = 'Chọn tổ';
-      else if (!can('record', { groupId: gid })) text = 'Bạn không được ghi cho tổ này';
-      else if (!stuOk) text = r.scope === 'student' ? 'Chọn học sinh' : 'Chọn học sinh hoặc Cả tổ';
-      else { ok = true; text = many() ? `Ghi cho ${n} bạn` : r.points < 0 ? `Trừ ${fmtNum(Math.abs(r.points * st.qty))} điểm của ${grp.name}` : `Cộng ${fmtNum(Math.abs(r.points * st.qty))} điểm cho ${grp.name}`; }
-      if (ok && dUi && !dUi.valid()) { ok = false; text = 'Chọn ngày hợp lệ'; }
-      if (ok && ed) text = 'Lưu bản sửa';
-      submit.textContent = text; submit.disabled = !ok; submit.className = 'btn' + (ok && r.points < 0 ? ' neg' : '');
-      const wait = ok && rec && r.points > 0, per = ok && many() ? `${fmtPts(r.points * st.qty)} điểm mỗi bạn, ${grp.name}.` : '';
-      subHint.hidden = !wait && !per; subHint.textContent = [per, wait ? 'Điểm cộng sẽ chờ giáo viên xác nhận.' : ''].filter(Boolean).join(' ');
+      const grp = D.groups.find(g => g.id === st.g), at = dUi?.valid() ? dUi.at(!!ed) : null;
+      const s = summary({ rule: st.rule, grp, ids: st.ids.map(id => D.students.find(x => x.id === id)?.name || '?'), all: st.stu === 'G', qty: st.qty, edit: !!ed,
+        canRec: !!grp && can('record', { groupId: st.g }), dateOk: !dUi || dUi.valid(), rec, note: note.value.trim(),
+        day: dUi && !dUi.valid() ? 'Chưa hợp lệ' : at != null && !(ed && Date.now() - at < 6e5) ? dayMonth(at) : 'Hôm nay' });
+      s.steps.forEach(([v, done], i) => { hd[i].v.textContent = v; hd[i].el.classList.toggle('done', done); });
+      put(sumList, ...s.steps.flatMap(([v], i) => [h('dt', null, STEPS[i]), h('dd', null, v || '—')]));
+      sumLine.textContent = s.line; sumLine.hidden = !s.line;
+      submit.textContent = s.btn; submit.disabled = !s.ok; submit.className = 'btn' + (s.ok && s.neg ? ' neg' : '');
+      subHint.hidden = !s.hint; subHint.textContent = s.hint;
     }
-    const many = () => !ed && st.rule?.scope !== 'group' && st.stu !== 'G' && st.ids.length > 1;
     const paintAll = () => { paintG(); paintS(); paintR(); paintQ(); paintSubmit(); };
 
     submit.onclick = () => {
-      const r = st.rule, gid = eg(), sids = r.scope === 'group' || st.stu === 'G' ? [null] : ed ? st.ids.slice(0, 1) : st.ids;
+      const r = st.rule, gid = st.g, sids = r.scope === 'group' || st.stu === 'G' ? [null] : ed ? st.ids.slice(0, 1) : st.ids;
       const dt = dUi ? dUi.at(!!ed) : null;
       const ps = sids.map((studentId, i) => ({ id: (attempt[i] ||= store.newEntryId()), groupId: gid, studentId, ruleId: r.id, qty: st.qty, note: note.value, at: dt }));
       const save = async () => {
@@ -145,6 +150,7 @@ export default function add() {
     const success = es => put(cont, doneView(es, { D, edit: !!ed, onDone: () => sh.close(),
       onAgain: () => { ed = null; attempt = []; dUi?.reset(); st = fresh(st.g); sIn.value = rIn.value = note.value = ''; put(cont, form); paintAll(); } }));
     sh = openSheet({ title: ed ? 'Sửa điểm' : 'Ghi điểm', content: cont, onClose: () => { sh = null; if (!closing) navigate('/'); } });
+    sh.el?.classList.add('sheet-add');
     paintAll(); ready = true;
   }
   return { el: h('div', { class: 'view narrow' }, body), destroy: () => { closing = true; stop(); sh?.close(); } };
